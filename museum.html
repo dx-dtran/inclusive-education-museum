@@ -277,7 +277,8 @@ const CONFIG = {
 
 // ── THREE SETUP ──
 const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
-renderer.setPixelRatio(window.devicePixelRatio);
+// Full resolution (capped at 2x) now that we want maximum visual quality.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -286,8 +287,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xf0ece4);
-scene.fog = new THREE.Fog(0xf0ece4, 18, 42);
+scene.background = new THREE.Color(0xece6db);
+// Gentle fog adds depth (far rooms recede slightly) without washing the near room out.
+scene.fog = new THREE.Fog(0xd6cdbd, 22, 56);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.1, 100);
 
@@ -297,14 +299,86 @@ window.addEventListener('resize',()=>{
   renderer.setSize(window.innerWidth,window.innerHeight);
 });
 
-// ── MATERIALS ──
-const wallMat  = new THREE.MeshLambertMaterial({color:0xe8e2d8});
-const floorMat = new THREE.MeshLambertMaterial({color:0x9a7850});
-const ceilMat  = new THREE.MeshLambertMaterial({color:0xf0ece6});
-const moldMat  = new THREE.MeshLambertMaterial({color:0xe0d8cc});
-const plinthMat= new THREE.MeshLambertMaterial({color:0xf0eeea});
-const frameMat = new THREE.MeshLambertMaterial({color:0x111111});
-const archMat  = new THREE.MeshLambertMaterial({color:0xede8e0});
+// ── PROCEDURAL TEXTURES (generated on a canvas, no external files) ──
+const MAXANISO = renderer.capabilities.getMaxAnisotropy();
+
+// Realistic wood-plank floor: per-plank tint, grain streaks, seams and board joints.
+function makeWoodTexture(){
+  const c=document.createElement('canvas'); c.width=1024; c.height=1024;
+  const x=c.getContext('2d');
+  const planks=8, ph=c.height/planks;
+  for(let p=0;p<planks;p++){
+    const r=118+Math.random()*38, g=84+Math.random()*26, b=52+Math.random()*18;
+    x.fillStyle=`rgb(${r|0},${g|0},${b|0})`;
+    x.fillRect(0,p*ph,c.width,ph);
+    // grain streaks
+    for(let i=0;i<90;i++){
+      const yy=p*ph+Math.random()*ph;
+      x.strokeStyle=`rgba(${(r-35)|0},${(g-28)|0},${(b-22)|0},${0.04+Math.random()*0.12})`;
+      x.lineWidth=0.5+Math.random()*1.2;
+      const xx=Math.random()*c.width, len=60+Math.random()*180;
+      x.beginPath(); x.moveTo(xx,yy);
+      x.bezierCurveTo(xx+len*0.3,yy+3,xx+len*0.6,yy-3,xx+len,yy); x.stroke();
+    }
+    // plank seam
+    x.fillStyle='rgba(24,14,7,0.55)'; x.fillRect(0,p*ph,c.width,2.5);
+    // vertical board joints, staggered
+    const joints=2+(p%2);
+    for(let j=1;j<=joints;j++){
+      const jx=(j/(joints+1))*c.width+(Math.random()*60-30);
+      x.fillStyle='rgba(24,14,7,0.4)'; x.fillRect(jx,p*ph,1.5,ph);
+    }
+  }
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,2);
+  t.encoding=THREE.sRGBEncoding; t.anisotropy=MAXANISO;
+  return t;
+}
+
+// Subtle grayscale noise used as a bump map to break up flat plaster walls.
+function makeNoiseTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=256;
+  const x=c.getContext('2d');
+  const img=x.createImageData(256,256);
+  for(let i=0;i<img.data.length;i+=4){
+    const v=128+(Math.random()*2-1)*22;
+    img.data[i]=img.data[i+1]=img.data[i+2]=v; img.data[i+3]=255;
+  }
+  x.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3);
+  return t;
+}
+
+const woodTex  = makeWoodTexture();
+const noiseTex = makeNoiseTexture();
+
+// Image-based lighting: a small warm gradient env map gives every PBR surface a
+// believable light response (soft sheen on the floor, gentle fill on walls).
+function makeEnvironment(){
+  const c=document.createElement('canvas'); c.width=256; c.height=128;
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,128);
+  g.addColorStop(0,'#fff6e8'); g.addColorStop(0.45,'#e7dccb');
+  g.addColorStop(0.7,'#9c8f7e'); g.addColorStop(1,'#4a4038');
+  x.fillStyle=g; x.fillRect(0,0,256,128);
+  const tex=new THREE.CanvasTexture(c);
+  tex.mapping=THREE.EquirectangularReflectionMapping;
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  const env=pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose(); tex.dispose();
+  return env;
+}
+scene.environment = makeEnvironment();
+
+// ── MATERIALS (PBR / MeshStandardMaterial) ──
+const wallMat  = new THREE.MeshStandardMaterial({color:0xe8e2d8, roughness:0.95, metalness:0.0, bumpMap:noiseTex, bumpScale:0.012});
+const floorMat = new THREE.MeshStandardMaterial({map:woodTex, roughness:0.62, metalness:0.05, envMapIntensity:0.6});
+const ceilMat  = new THREE.MeshStandardMaterial({color:0xf2eee8, roughness:1.0, metalness:0.0});
+const moldMat  = new THREE.MeshStandardMaterial({color:0xe6ded2, roughness:0.7, metalness:0.0});
+const plinthMat= new THREE.MeshStandardMaterial({color:0xf2f0ec, roughness:0.65, metalness:0.0});
+const frameMat = new THREE.MeshStandardMaterial({color:0x141414, roughness:0.45, metalness:0.35});
+const archMat  = new THREE.MeshStandardMaterial({color:0xeae3da, roughness:0.85, metalness:0.0});
 
 // ── ROOM LAYOUT SOLVER ──
 // BFS from startRoom to assign grid positions
@@ -388,19 +462,12 @@ function buildRoom(rid) {
   const wc = roomWorld(rid);
   const cx = wc.x, cz = wc.z;
   const HS = RS/2;
-  const roomWallMat = new THREE.MeshLambertMaterial({color: room.wallColor || 0xe8e2d8});
+  const roomWallMat = new THREE.MeshStandardMaterial({color: room.wallColor || 0xe8e2d8, roughness:0.95, metalness:0.0, bumpMap:noiseTex, bumpScale:0.012});
 
-  // Floor
+  // Floor (textured wood now provides the plank pattern, so no separate parquet lines)
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(RS, RS), floorMat);
   fl.rotation.x = -Math.PI/2; fl.position.set(cx, 0, cz);
   fl.receiveShadow = true; scene.add(fl);
-
-  // Parquet lines
-  for (let i = -HS; i <= HS; i += 1.5) {
-    const lg = new THREE.Mesh(new THREE.PlaneGeometry(RS, 0.02), new THREE.MeshLambertMaterial({color:0x886840}));
-    lg.rotation.x = -Math.PI/2; lg.position.set(cx, 0.001, cz+i);
-    scene.add(lg);
-  }
 
   // Ceiling
   addBox(RS, 0.18, RS, ceilMat, cx, WH+0.09, cz);
@@ -459,24 +526,27 @@ function buildRoom(rid) {
     cm.position.set(wx,WH-0.05,wz); cm.rotation.y=ry; scene.add(cm);
   });
 
-  // ── CEILING LIGHT FIXTURES + SPOTLIGHTS ──
-  const lightPos = [
-    [cx-RS*0.25, cz-RS*0.25],
-    [cx+RS*0.25, cz-RS*0.25],
-    [cx-RS*0.25, cz+RS*0.25],
-    [cx+RS*0.25, cz+RS*0.25],
+  // ── CEILING LIGHT FIXTURES + ONE SHADOW-CASTING SPOTLIGHT PER ROOM ──
+  // IMPORTANT: PBR (MeshStandardMaterial) lights per-pixel and each shadow map costs a
+  // GPU texture unit. Too many shadow-casting lights blows past the hardware limit and the
+  // shader silently fails to compile (walls/floor vanish). So: exactly ONE shadow light per
+  // room. Decorative fixtures stay for looks; broad fill comes from ambient/hemi/env.
+  const fixPos = [
+    [cx-RS*0.25, cz-RS*0.25],[cx+RS*0.25, cz-RS*0.25],
+    [cx-RS*0.25, cz+RS*0.25],[cx+RS*0.25, cz+RS*0.25],
   ];
-  lightPos.forEach(([lx,lz]) => {
-    const fix = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,0.12,8), new THREE.MeshLambertMaterial({color:0x222222}));
+  fixPos.forEach(([lx,lz]) => {
+    const fix = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,0.12,8), new THREE.MeshStandardMaterial({color:0x222222, roughness:0.5, metalness:0.4}));
     fix.position.set(lx, WH-0.06, lz); scene.add(fix);
-    const spot = new THREE.SpotLight(0xfff5e0, 2.2, 16, Math.PI/6.5, 0.45, 1.5);
-    spot.position.set(lx, WH-0.12, lz);
-    spot.castShadow = true;
-    spot.shadow.mapSize.width = 512; spot.shadow.mapSize.height = 512;
-    spot.shadow.bias = -0.001;
-    const tgt = new THREE.Object3D(); tgt.position.set(lx, 0, lz);
-    scene.add(tgt); spot.target=tgt; scene.add(spot);
   });
+  const spot = new THREE.SpotLight(0xfff5e0, 5.5, 22, Math.PI/3.2, 0.6, 1.2);
+  spot.position.set(cx, WH-0.1, cz);
+  spot.castShadow = true;
+  spot.shadow.mapSize.width = 1024; spot.shadow.mapSize.height = 1024;
+  spot.shadow.bias = -0.0008;
+  spot.shadow.camera.near = 0.4; spot.shadow.camera.far = WH+2;
+  const tgt = new THREE.Object3D(); tgt.position.set(cx, 0, cz);
+  scene.add(tgt); spot.target=tgt; scene.add(spot);
 
   // ── PAINTINGS ──
   const wallArtifacts = room.wallArtifacts || {};
@@ -517,6 +587,7 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     // Frame
     const frameG = new THREE.Group();
     const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(pw+0.16, paintH+0.16, 0.06), frameMat);
+    frameOuter.castShadow = true; frameOuter.receiveShadow = true;
     frameG.add(frameOuter);
     // Canvas with texture — BasicMaterial so image shows regardless of lighting
     const tex = loader.load(art.image || '');
@@ -540,15 +611,8 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     if(side==='west')  { plaque.position.set(px+0.02, paintY-paintH/2-pqOff, pz); plaque.rotation.y=Math.PI/2; }
     scene.add(plaque);
 
-    // Spotlight for this painting
-    const sl = new THREE.SpotLight(0xfff8e0, 2.5, 10, Math.PI/9, 0.3, 2);
-    const slOff = 2.5;
-    if(side==='north') sl.position.set(px, WH-0.3, pz+slOff);
-    if(side==='south') sl.position.set(px, WH-0.3, pz-slOff);
-    if(side==='east')  sl.position.set(px-slOff, WH-0.3, pz);
-    if(side==='west')  sl.position.set(px+slOff, WH-0.3, pz);
-    const st = new THREE.Object3D(); st.position.set(px, paintY, pz);
-    scene.add(st); sl.target=st; scene.add(sl);
+    // (No per-painting spotlight — paintings are self-lit MeshBasicMaterial and the room
+    //  light handles the frame. Adding a light per painting would exceed GPU light limits.)
 
     // Interaction trigger
     const trigger = new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8), new THREE.MeshBasicMaterial({visible:false}));
@@ -579,7 +643,7 @@ function placeSculptures(ids, cx, cz, HS) {
 
     // Sculpture object
     const sc = art.scale || [0.3,0.5,0.3];
-    const col = new THREE.MeshLambertMaterial({color: new THREE.Color(art.color||'#888888')});
+    const col = new THREE.MeshStandardMaterial({color: new THREE.Color(art.color||'#888888'), roughness:0.5, metalness:0.25, envMapIntensity:0.8});
     let geo;
     if (art.shape==='sphere') geo = new THREE.SphereGeometry(sc[0], 16, 16);
     else if (art.shape==='torus') geo = new THREE.TorusGeometry(sc[0], sc[2]*0.5, 12, 28);
@@ -591,11 +655,8 @@ function placeSculptures(ids, cx, cz, HS) {
     sculpt.userData = {rotY: Math.random()*Math.PI*2};
     sculptures.push(sculpt);
 
-    // Spotlight
-    const sl = new THREE.SpotLight(0xfff8e0, 2.2, 8, Math.PI/8, 0.3, 2);
-    sl.position.set(sx+1.5, WH-0.3, sz+1.5);
-    const st = new THREE.Object3D(); st.position.set(sx, plinthH+0.5, sz);
-    scene.add(st); sl.target=st; scene.add(sl);
+    // (No per-sculpture spotlight — the room's single ceiling spot lights it and casts its
+    //  shadow. Keeping light count low is what lets the PBR shader compile reliably.)
 
     // Trigger
     const trigger = new THREE.Mesh(new THREE.SphereGeometry(2.0,8,8), new THREE.MeshBasicMaterial({visible:false}));
@@ -607,8 +668,14 @@ function placeSculptures(ids, cx, cz, HS) {
 
 const sculptures = [];
 
-// Ambient
-const ambient = new THREE.AmbientLight(0xfff8f0, 0.55); scene.add(ambient);
+// Ambient kept LOW — this is the key to contrast. High ambient flattens everything into
+// one washed-out beige; low ambient lets walls shade and the spotlights pool, so you can
+// read depth and see the differently-coloured adjacent rooms glowing through the doorways.
+const ambient = new THREE.AmbientLight(0xfff8f0, 0.4); scene.add(ambient);
+// Hemisphere light: warm from above, cool/dark from below — a soft top-down gradient
+// (brighter ceilings, gently darker near the floor). Env map adds the rest of the fill.
+const hemi = new THREE.HemisphereLight(0xfff6e8, 0x352d25, 0.65); scene.add(hemi);
+// Directional fill gives walls a consistent shading direction (depth) — no shadow, so free.
 const fill = new THREE.DirectionalLight(0xfff5e0, 0.35);
 fill.position.set(10,15,10); scene.add(fill);
 
