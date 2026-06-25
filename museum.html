@@ -7,7 +7,8 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;overflow:hidden;font-family:'Georgia',serif}
-#c{display:block;width:100vw;height:100vh}
+#c{display:block;width:100vw;height:100vh;cursor:grab}
+#c.looking{cursor:grabbing}
 
 /* crosshair */
 #xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;width:20px;height:20px}
@@ -62,6 +63,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 
 /* sculpture inspect: no image */
 #inspect-img.hidden{display:none}
+
 </style>
 </head>
 <body>
@@ -70,9 +72,8 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 <div id="prompt">Click to inspect</div>
 <div id="hints">
   <span class="hint">WASD — Move</span>
-  <span class="hint">Mouse — Look</span>
+  <span class="hint">Drag — Look</span>
   <span class="hint">Click — Inspect</span>
-  <span class="hint">ESC — Back</span>
 </div>
 
 <div id="minimap">
@@ -694,27 +695,44 @@ Object.keys(CONFIG.rooms).forEach(buildRoom);
 
 // ── PLAYER ──
 camera.position.set(0, 1.72, RS*0.3);
-let yaw=0, pitch=0, pointerLocked=false, inspectOpen=false, nearArtifact=null;
+let yaw=0, pitch=0, inspectOpen=false, nearArtifact=null;
 const keys2={};
+
+const canvasEl = document.getElementById('c');
+
+// ── DRAG-TO-LOOK CONTROLS ──
+// No Pointer Lock at all: the cursor is NEVER captured, so there's no browser banner and
+// no ESC dance. Drag with the mouse to look around; a click that doesn't drag inspects a
+// nearby artifact. You can move the cursor off the window or to another app anytime.
+let isLooking=false, downX=0, downY=0;
 
 document.addEventListener('keydown', e => {
   keys2[e.code]=true;
   if(e.code==='Escape' && inspectOpen) closeInspect();
 });
 document.addEventListener('keyup', e => keys2[e.code]=false);
-document.addEventListener('mousemove', e => {
-  if(!pointerLocked||inspectOpen) return;
-  yaw -= e.movementX*0.0017;
-  pitch -= e.movementY*0.0017;
+
+canvasEl.addEventListener('mousedown', e => {
+  if(inspectOpen || e.button!==0) return;
+  isLooking=true; downX=e.clientX; downY=e.clientY;
+  canvasEl.classList.add('looking');
+});
+window.addEventListener('mousemove', e => {
+  if(!isLooking || inspectOpen) return;
+  // "Grab the world" model (like Street View): the scene follows your cursor, so dragging
+  // right pans the view right and dragging down tilts it up. This matches the grab cursor,
+  // unlike FPS look (which would move the world opposite to the drag).
+  yaw   += e.movementX*0.0013;
+  pitch += e.movementY*0.0013;
   pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
 });
-document.getElementById('c').addEventListener('click', ()=>{
+window.addEventListener('mouseup', e => {
+  if(!isLooking) return;
+  isLooking=false; canvasEl.classList.remove('looking');
   if(inspectOpen) return;
-  if(!pointerLocked){ document.getElementById('c').requestPointerLock(); return; }
-  if(nearArtifact) openInspect(nearArtifact);
-});
-document.addEventListener('pointerlockchange',()=>{
-  pointerLocked = document.pointerLockElement===document.getElementById('c');
+  // If the pointer barely moved, treat it as a click → inspect the nearby artifact.
+  const moved = Math.abs(e.clientX-downX) + Math.abs(e.clientY-downY);
+  if(moved < 6 && nearArtifact) openInspect(nearArtifact);
 });
 
 // ── INSPECT ──
@@ -722,7 +740,6 @@ function openInspect(aid) {
   const art = CONFIG.artifacts[aid];
   if(!art) return;
   inspectOpen=true; visited.add(aid);
-  document.exitPointerLock();
   document.getElementById('inspect-eyebrow').textContent = art.eyebrow||'';
   document.getElementById('inspect-title').textContent = art.title||'';
   document.getElementById('inspect-body').innerHTML = (art.body||'').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
@@ -736,7 +753,6 @@ function openInspect(aid) {
 function closeInspect(){
   inspectOpen=false;
   document.getElementById('inspect').classList.remove('open');
-  setTimeout(()=>document.getElementById('c').requestPointerLock(), 300);
 }
 document.getElementById('inspect-close').addEventListener('click', closeInspect);
 
@@ -937,9 +953,9 @@ function animate(){
 
 document.getElementById('enter').addEventListener('click',()=>{
   const t=document.getElementById('title');
+  started=true; clock.start();
   t.style.opacity='0';
-  setTimeout(()=>{ t.style.display='none'; started=true; clock.start();
-    document.getElementById('c').requestPointerLock(); },900);
+  setTimeout(()=>{ t.style.display='none'; }, 900);
 });
 
 animate();
