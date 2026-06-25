@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Removing the Barriers — Museum</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;overflow:hidden;font-family:'Georgia',serif}
+#c{display:block;width:100vw;height:100vh}
+
+/* crosshair */
+#xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;width:20px;height:20px}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(255,255,255,.65)}
+#xhair::before{width:14px;height:1px;top:9px;left:3px}
+#xhair::after{width:1px;height:14px;top:3px;left:9px}
+
+/* interact prompt */
+#prompt{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(10,10,10,.75);color:#fff;padding:8px 22px;border-radius:20px;font-size:13px;letter-spacing:.1em;border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .3s;pointer-events:none;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px)}
+#prompt.show{opacity:1}
+
+/* controls */
+#hints{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;opacity:.45;pointer-events:none}
+.hint{background:rgba(255,255,255,.08);color:#fff;font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.15);font-family:'Helvetica Neue',sans-serif;letter-spacing:.05em}
+
+/* ── MINIMAP ── */
+#minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(8,8,8,.72);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;backdrop-filter:blur(6px)}
+#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:8px}
+#mapcanvas{display:block}
+#minimap-legend{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.legend-row{display:flex;align-items:center;gap:6px;font-family:'Helvetica Neue',sans-serif;font-size:10px;color:rgba(255,255,255,.5);cursor:default;transition:color .2s}
+.legend-row.seen{color:rgba(255,255,255,.85)}
+.legend-dot{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);flex-shrink:0;transition:background .3s,border-color .3s}
+.legend-dot.seen{background:#c8a96e;border-color:#c8a96e}
+.legend-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── INSPECT OVERLAY ── */
+#inspect{position:fixed;inset:0;z-index:40;display:flex;align-items:stretch;opacity:0;pointer-events:none;transition:opacity .45s}
+#inspect.open{opacity:1;pointer-events:all}
+#inspect-bg{position:absolute;inset:0;background:rgba(6,6,10,.92)}
+#inspect-inner{position:relative;z-index:2;display:flex;width:100%;height:100%;padding:60px 6vw 60px 6vw;gap:5vw;align-items:flex-start}
+#inspect-left{flex:0 0 52%;display:flex;flex-direction:column;align-items:flex-start;height:100%}
+#inspect-img{width:100%;max-height:72vh;object-fit:cover;border:1px solid rgba(255,255,255,.08)}
+#inspect-img-caption{margin-top:10px;font-family:'Helvetica Neue',sans-serif;font-size:11px;color:rgba(255,255,255,.3);letter-spacing:.08em}
+#inspect-right{flex:1;overflow-y:auto;height:calc(100vh - 120px);padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+#inspect-right::-webkit-scrollbar{width:3px}
+#inspect-right::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+#inspect-eyebrow{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#c8a96e;margin-bottom:14px}
+#inspect-title{font-size:28px;font-weight:400;color:#fff;line-height:1.2;margin-bottom:24px}
+#inspect-body{font-size:14px;color:rgba(255,255,255,.72);line-height:1.9;font-family:'Helvetica Neue',sans-serif}
+#inspect-citation{margin-top:24px;font-size:11px;color:rgba(255,255,255,.28);font-style:italic;border-top:1px solid rgba(255,255,255,.08);padding-top:16px;font-family:'Helvetica Neue',sans-serif}
+#inspect-close{position:fixed;top:24px;right:28px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.15);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:'Helvetica Neue',sans-serif;transition:background .2s;z-index:50}
+#inspect-close:hover{background:rgba(255,255,255,.18);color:#fff}
+
+/* ── TITLE ── */
+#title{position:fixed;inset:0;background:#f5f0e8;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;transition:opacity .9s}
+#title .t-sub{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#aaa;margin-bottom:18px}
+#title h1{font-size:54px;font-weight:400;color:#111;letter-spacing:-.02em;text-align:center;line-height:1.1}
+#title p{color:#777;font-size:14px;margin-top:16px;max-width:420px;text-align:center;line-height:1.75;font-family:'Helvetica Neue',sans-serif}
+#enter{margin-top:36px;background:#111;color:#f5f0e8;border:none;padding:14px 44px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:'Helvetica Neue',sans-serif}
+#enter:hover{background:#333}
+
+/* sculpture inspect: no image */
+#inspect-img.hidden{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="xhair"></div>
+<div id="prompt">Click to inspect</div>
+<div id="hints">
+  <span class="hint">WASD — Move</span>
+  <span class="hint">Mouse — Look</span>
+  <span class="hint">Click — Inspect</span>
+  <span class="hint">ESC — Back</span>
+</div>
+
+<div id="minimap">
+  <div id="minimap-title">Museum Map</div>
+  <canvas id="mapcanvas" width="160" height="160"></canvas>
+  <div id="minimap-legend"></div>
+</div>
+
+<div id="inspect">
+  <div id="inspect-bg"></div>
+  <button id="inspect-close">✕</button>
+  <div id="inspect-inner">
+    <div id="inspect-left">
+      <img id="inspect-img" src="" alt=""/>
+      <div id="inspect-img-caption"></div>
+    </div>
+    <div id="inspect-right">
+      <div id="inspect-eyebrow"></div>
+      <div id="inspect-title"></div>
+      <div id="inspect-body"></div>
+      <div id="inspect-citation"></div>
+    </div>
+  </div>
+</div>
+
+<div id="title">
+  <div class="t-sub">A museum of inclusive education</div>
+  <h1>Removing<br>the Barriers</h1>
+  <p>Walk through three rooms. Explore the paintings and artifacts. Discover how we understand disability, learning, and the environments we build.</p>
+  <button id="enter">Enter Museum</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ════════════════════════════════════════════════════════
+//  ✏️  MUSEUM CONFIG — edit this to change everything
+// ════════════════════════════════════════════════════════
+const CONFIG = {
+  museum: {
+    name: "Removing the Barriers",
+    startRoom: "entry",
+    roomSize: 9,       // all rooms same size (square, in meters)
+    wallHeight: 4.2,
+    archWidth: 3.8,    // doorway opening width
+    archHeight: 3.2    // doorway opening height
+  },
+
+  // Rooms: define connections via doors (north/south/east/west)
+  // artifacts: list artifact IDs placed in this room (auto-spaced on walls)
+  // wallArtifacts: map wall name -> [artifact ids] for paintings
+  // floorArtifacts: [artifact ids] for sculptures placed on floor
+  rooms: {
+    entry: {
+      name: "Welcome Hall",
+      wallColor: 0xf2e8d5,
+      doors: { north: "room_a" },
+      wallArtifacts: {
+        east:  ["welcome_painting"],
+        west:  ["intro_sculpture"]
+      },
+      floorArtifacts: []
+    },
+    room_a: {
+      name: "The Medical Model",
+      wallColor: 0xc8a898,
+      doors: { south: "entry", east: "room_b" },
+      wallArtifacts: {
+        north: ["painting_diagnosis", "painting_deaf"],
+        west:  ["painting_label"]
+      },
+      floorArtifacts: ["sculpture_stethoscope"]
+    },
+    room_b: {
+      name: "Environmental Barriers",
+      wallColor: 0xa8b8c4,
+      doors: { west: "room_a", north: "room_c" },
+      wallArtifacts: {
+        east:  ["painting_barriers", "painting_udl"],
+        south: ["painting_language"]
+      },
+      floorArtifacts: ["sculpture_wall"]
+    },
+    room_c: {
+      name: "Inclusive Assessment",
+      wallColor: 0xb4c4a8,
+      doors: { south: "room_b" },
+      wallArtifacts: {
+        north: ["painting_exit", "painting_prepost"],
+        east:  ["painting_competence"]
+      },
+      floorArtifacts: []
+    }
+  },
+
+  artifacts: {
+    welcome_painting: {
+      type: "painting", width: 2.8, height: 1.9,
+      eyebrow: "Welcome",
+      title: "Every Learner Belongs Here",
+      image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=900&q=80",
+      body: "This museum traces a shift in thinking — from a world that asked 'what is wrong with this student?' to one that asks 'what is wrong with this system?'\n\nWalk through each room in order. Take your time with each artifact. The journey mirrors the intellectual arc of inclusive education itself.",
+      citation: "Introduction to the museum experience."
+    },
+    intro_sculpture: {
+      type: "sculpture", shape: "box", color: "#c8a96e", scale: [0.3, 0.8, 0.3],
+      eyebrow: "Sculpture — The Door",
+      title: "The Door That Was Closed",
+      body: "For most of the 20th century, a single door determined a child's educational fate — the door to the general education classroom, often closed before the child had a chance to prove themselves.\n\nThis sculpture represents that door. Its proportions — taller than wide, narrow, slightly imposing — mirror the experience of a system designed to exclude.",
+      citation: "Concept: History of exclusion in public education."
+    },
+    painting_diagnosis: {
+      type: "painting", width: 3.0, height: 2.0,
+      eyebrow: "Exhibit 01 — The Medical Model",
+      title: "Labelled Before Listened To",
+      image: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=900&q=80",
+      body: "In 1893, the Boston School Committee began excluding children deemed 'too feeble-minded' from public schools. The decision rested entirely on medical diagnosis — a label assigned by a physician, not an educator.\n\nFor nearly a century, this became standard practice. Disability was understood as a deficit located inside the person. The solution was separation: special schools, special classes, special tracks.\n\nThe logic felt compassionate. But it communicated something else entirely: you do not belong here.\n\nThe medical model of disability treats the person as the problem to be solved. It asks: what is wrong with this child? It rarely asks: what is wrong with this system?",
+      citation: "Concept: Medical Model of Disability. History of special education in the United States."
+    },
+    painting_deaf: {
+      type: "painting", width: 2.6, height: 1.8,
+      eyebrow: "Exhibit 02 — Lived Experience",
+      title: "The Test Was Measuring the Wrong Thing",
+      image: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=900&q=80",
+      body: "A boy was tested as deaf by every available medical measure. The diagnosis shaped his entire schooling — separate classroom, limited curriculum, lowered expectations.\n\nYears later, it became clear he perceived the world in rich sensory detail, shaped by lived experience no clinical test had thought to measure.\n\nThe instrument was not wrong. It was measuring the wrong thing. Diagnosis without attention to lived experience produces a map that does not match the territory.",
+      citation: "Concept: Limits of clinical diagnosis in educational contexts. Social construction of disability."
+    },
+    painting_label: {
+      type: "painting", width: 2.4, height: 1.9,
+      eyebrow: "Exhibit 03 — Language & Labels",
+      title: "What We Call Things Shapes What We Do to Them",
+      image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=900&q=80",
+      body: "The language we use to describe disability is not neutral. 'Handicapped.' 'Retarded.' 'Learning disabled.' Each term carries a theory of the person — and a theory of what should be done with them.\n\nPerson-first language ('student with a disability') asserts that the person precedes the condition. Identity-first language ('disabled student') asserts that disability is part of identity, not something separate from it.\n\nThe choice of language is not merely polite convention. It shapes policy, practice, and the assumptions educators bring into the room.",
+      citation: "Concept: Language, labeling, and disability identity. Course readings on terminology in special education."
+    },
+    sculpture_stethoscope: {
+      type: "sculpture", shape: "torus", color: "#888888", scale: [0.22, 0.22, 0.06],
+      eyebrow: "Artifact — The Stethoscope",
+      title: "The Instrument of Diagnosis",
+      body: "The stethoscope entered education through the medical model — the belief that a child's capacity to learn could be measured by clinical instruments.\n\nFor much of the 20th century, physicians rather than educators determined educational placement. A child's future was shaped not by what they could do in a classroom, but by what a test could detect in a clinic.\n\nThe stethoscope here is not a villain. It is a reminder that instruments designed for one context — medicine — carry assumptions that may not translate to another.",
+      citation: "Concept: Medicalization of education. IEP history and clinical assessment in schools."
+    },
+    painting_barriers: {
+      type: "painting", width: 3.0, height: 2.0,
+      eyebrow: "Exhibit 04 — The Social Model",
+      title: "The Wall Was Never Inside the Student",
+      image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80",
+      body: "In 1975, the Education for All Handicapped Children Act passed in the United States — a legal recognition that the barrier was not the child, but the door that had been closed to them.\n\nThe social model of disability reframes the question entirely. A student who struggles to read a jargon-heavy textbook while simultaneously acquiring English is not disabled by their mind. They are disabled by the material.\n\nRemove the barrier, and the disability — in many cases — dissolves. This is not a metaphor. It is an architectural principle applied to learning.\n\nUniversal Design for Learning begins here: not 'how do we fix this student?' but 'how do we build a room that works for every student from the start?'",
+      citation: "Concept: Social Model of Disability. IDEA Act 1975. Universal Design for Learning framework."
+    },
+    painting_udl: {
+      type: "painting", width: 2.6, height: 1.8,
+      eyebrow: "Exhibit 05 — Universal Design",
+      title: "Designed for One, Useful for All",
+      image: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=900&q=80",
+      body: "Curb cuts — the sloped edges built into sidewalks for wheelchair users — turned out to benefit parents with strollers, delivery workers with carts, cyclists, and elderly pedestrians.\n\nThis is the core insight of Universal Design: features built to remove barriers for one group tend to improve the experience for everyone.\n\nApplied to learning: closed captions help not just deaf students but students in noisy environments, language learners, and anyone who processes text more easily than audio. Flexible deadlines help not just students with anxiety disorders but student athletes, caregivers, and anyone navigating an unpredictable life.",
+      citation: "Concept: Universal Design for Learning. CAST framework. Curb cut effect in education."
+    },
+    painting_language: {
+      type: "painting", width: 2.8, height: 1.9,
+      eyebrow: "Exhibit 06 — Cognitive Load",
+      title: "Learning English While Learning Everything Else",
+      image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=900&q=80",
+      body: "A student newly arrived from another country sits in a science class. The teacher explains photosynthesis using terms like 'chlorophyll,' 'stomata,' and 'cellular respiration.' The student must simultaneously decode the vocabulary of a new language and the vocabulary of a new discipline.\n\nThe cognitive load is not a personal limitation. It is a design failure.\n\nWhen we reduce jargon, provide glossaries, offer bilingual materials, and build in time for language processing, we are not lowering standards. We are removing an unnecessary barrier that was never part of the learning goal in the first place.",
+      citation: "Concept: Cognitive load theory. Language access and ELL students in inclusive classrooms."
+    },
+    sculpture_wall: {
+      type: "sculpture", shape: "box", color: "#c0392b", scale: [0.15, 0.9, 0.6],
+      eyebrow: "Sculpture — The Barrier",
+      title: "What the Environment Puts in the Way",
+      body: "This red form represents an environmental barrier — arbitrary, structural, and removable.\n\nThe barrier is not malicious. It was built by people who did not consider that others might need to pass through. That is the nature of most barriers in education: not designed to exclude, but excluding nonetheless.\n\nThe question universal design asks is simple: who did we forget to design for? And what would it take to remove this?",
+      citation: "Concept: Environmental barriers, Universal Design for Learning, structural exclusion."
+    },
+    painting_exit: {
+      type: "painting", width: 3.0, height: 2.0,
+      eyebrow: "Exhibit 07 — Formative Assessment",
+      title: "'Who Can Tell Me?' Only Lets One Person Answer",
+      image: "https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?w=900&q=80",
+      body: "The hand that shoots up first is not always the hand that knows best. 'Who can tell me?' — the oldest assessment move in teaching — privileges speed, confidence, and a particular kind of social comfort. It listens to one student and silences thirty.\n\nExit tickets change the question: every student responds, every voice is heard, every learner is seen. They take three minutes. They tell the teacher more about what the class actually learned than any single raised hand.\n\nInclusive assessment doesn't ask who can perform knowledge fastest. It asks: how do we create conditions where every student can show what they know?",
+      citation: "Concept: Formative assessment, exit tickets. Based on course readings on inclusive evaluation practices."
+    },
+    painting_prepost: {
+      type: "painting", width: 2.6, height: 1.8,
+      eyebrow: "Exhibit 08 — Growth Assessment",
+      title: "Meet Students Where They Are, Not Where You Assumed",
+      image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=900&q=80",
+      body: "A pre-assessment given before a unit begins reveals something a standardized test never will: what students already know, what misconceptions they carry, and where instruction needs to begin.\n\nA post-assessment given after the unit measures not absolute performance against an external standard, but growth from where the student began.\n\nThis shift — from comparison to growth — is not a lowering of standards. It is a more accurate measurement of learning. It presumes that every student is capable of growth, regardless of where they start. That presumption is itself a form of inclusive practice.",
+      citation: "Concept: Pre- and post-assessment, growth mindset, formative vs. summative evaluation."
+    },
+    painting_competence: {
+      type: "painting", width: 2.6, height: 2.0,
+      eyebrow: "Exhibit 09 — Presuming Competence",
+      title: "Assume They Can. Then Build the Conditions to Prove It.",
+      image: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=900&q=80",
+      body: "Presuming competence is a principle, a practice, and a political act.\n\nIt means entering every interaction with a student with the assumption that they are capable of learning, understanding, and growing — regardless of diagnosis, label, or prior test score.\n\nIt means designing assessments that create opportunities to demonstrate learning, not just avoid failure. It means asking 'what would I need to provide for this student to succeed?' rather than 'is this student capable of succeeding?'\n\nThe students who most need presuming competence are the ones most likely to have had it withheld. That is what makes it a matter of equity, not just pedagogy.",
+      citation: "Concept: Presuming competence. Disability advocacy and inclusive education philosophy."
+    }
+  }
+};
+// ════════════════════════════════════════════════════════
+//  END CONFIG
+// ════════════════════════════════════════════════════════
+
+// ── THREE SETUP ──
+const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0ece4);
+scene.fog = new THREE.Fog(0xf0ece4, 18, 42);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.1, 100);
+
+window.addEventListener('resize',()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+
+// ── MATERIALS ──
+const wallMat  = new THREE.MeshLambertMaterial({color:0xe8e2d8});
+const floorMat = new THREE.MeshLambertMaterial({color:0x9a7850});
+const ceilMat  = new THREE.MeshLambertMaterial({color:0xf0ece6});
+const moldMat  = new THREE.MeshLambertMaterial({color:0xe0d8cc});
+const plinthMat= new THREE.MeshLambertMaterial({color:0xf0eeea});
+const frameMat = new THREE.MeshLambertMaterial({color:0x111111});
+const archMat  = new THREE.MeshLambertMaterial({color:0xede8e0});
+
+// ── ROOM LAYOUT SOLVER ──
+// BFS from startRoom to assign grid positions
+const RS = CONFIG.museum.roomSize;
+const OPPOSITE = {north:'south',south:'north',east:'west',west:'east'};
+const DIR_OFFSET = {north:[0,-1], south:[0,1], east:[1,0], west:[-1,0]};
+
+function solveLayout() {
+  const positions = {};
+  const queue = [CONFIG.museum.startRoom];
+  positions[CONFIG.museum.startRoom] = [0,0];
+  while (queue.length) {
+    const rid = queue.shift();
+    const room = CONFIG.rooms[rid];
+    const [gx,gz] = positions[rid];
+    for (const [dir, neighborId] of Object.entries(room.doors||{})) {
+      if (positions[neighborId] !== undefined) continue;
+      const [dx,dz] = DIR_OFFSET[dir];
+      positions[neighborId] = [gx+dx, gz+dz];
+      queue.push(neighborId);
+    }
+  }
+  return positions;
+}
+
+const roomPositions = solveLayout();
+
+// World position of room center
+function roomWorld(rid) {
+  const [gx,gz] = roomPositions[rid];
+  return new THREE.Vector3(gx * RS, 0, gz * RS);
+}
+
+// ── BUILD GEOMETRY HELPERS ──
+function addBox(w,h,d,mat,x,y,z,parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+  m.position.set(x,y,z);
+  m.receiveShadow = true; m.castShadow = true;
+  (parent||scene).add(m); return m;
+}
+
+// Wall segment with optional arch cutout approximated by leaving gap
+function buildWall(cx,cy,cz, totalW, totalH, thickness, mat, hasArch, archW, archH) {
+  if (!hasArch) {
+    addBox(totalW, totalH, thickness, mat, cx, cy, cz);
+    return;
+  }
+  // Side pillars
+  const pillarW = (totalW - archW) / 2;
+  if (pillarW > 0.01) {
+    addBox(pillarW, totalH, thickness, mat, cx - archW/2 - pillarW/2, cy, cz);
+    addBox(pillarW, totalH, thickness, mat, cx + archW/2 + pillarW/2, cy, cz);
+  }
+  // Lintel above arch
+  const lintelH = totalH - archH;
+  if (lintelH > 0.01) {
+    addBox(archW, lintelH, thickness, mat, cx, cy + archH/2 - lintelH/2 + totalH/2 - totalH/2, cz);
+    // recompute y
+    const lintelY = archH/2 + lintelH/2;
+    addBox(archW, lintelH, thickness, mat, cx, lintelY, cz);
+    // arch frame strip top
+    addBox(archW + 0.1, 0.08, thickness+0.04, archMat, cx, archH, cz);
+  }
+  // Arch side trim
+  addBox(0.08, archH, thickness+0.04, archMat, cx - archW/2, archH/2, cz);
+  addBox(0.08, archH, thickness+0.04, archMat, cx + archW/2, archH/2, cz);
+}
+
+// ── BUILD ALL ROOMS ──
+const WH = CONFIG.museum.wallHeight;
+const AW = CONFIG.museum.archWidth;
+const AH = CONFIG.museum.archHeight;
+const WT = 0.22; // wall thickness
+
+const loader = new THREE.TextureLoader();
+const interactables = []; // {mesh, artifactId}
+const visited = new Set();
+
+function buildRoom(rid) {
+  const room = CONFIG.rooms[rid];
+  const wc = roomWorld(rid);
+  const cx = wc.x, cz = wc.z;
+  const HS = RS/2;
+  const roomWallMat = new THREE.MeshLambertMaterial({color: room.wallColor || 0xe8e2d8});
+
+  // Floor
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(RS, RS), floorMat);
+  fl.rotation.x = -Math.PI/2; fl.position.set(cx, 0, cz);
+  fl.receiveShadow = true; scene.add(fl);
+
+  // Parquet lines
+  for (let i = -HS; i <= HS; i += 1.5) {
+    const lg = new THREE.Mesh(new THREE.PlaneGeometry(RS, 0.02), new THREE.MeshLambertMaterial({color:0x886840}));
+    lg.rotation.x = -Math.PI/2; lg.position.set(cx, 0.001, cz+i);
+    scene.add(lg);
+  }
+
+  // Ceiling
+  addBox(RS, 0.18, RS, ceilMat, cx, WH+0.09, cz);
+
+  // Four walls
+  const doors = room.doors || {};
+  const sides = ['north','south','east','west'];
+  sides.forEach(side => {
+    const hasDoor = !!doors[side];
+    let wx=cx,wz=cz,wW=RS,wH=WH,rx=0,ry=0;
+    if (side==='north') { wz=cz-HS; ry=0; wW=RS; }
+    if (side==='south') { wz=cz+HS; ry=0; wW=RS; }
+    if (side==='east')  { wx=cx+HS; ry=Math.PI/2; wW=RS; }
+    if (side==='west')  { wx=cx-HS; ry=Math.PI/2; wW=RS; }
+
+    if (!hasDoor) {
+      const wm = new THREE.Mesh(new THREE.BoxGeometry(wW, wH, WT), roomWallMat);
+      wm.position.set(wx, WH/2, wz);
+      wm.rotation.y = ry;
+      wm.receiveShadow=true; wm.castShadow=true;
+      scene.add(wm);
+    } else {
+      // Build wall with arch gap
+      // Side sections
+      const pillarW = (RS - AW) / 2;
+      const lintelH = WH - AH;
+      const positions = [];
+      // left pillar
+      if (side==='north'||side==='south') {
+        const lx = wx - AW/2 - pillarW/2, lz=wz;
+        if(pillarW>0) addBox(pillarW,WH,WT,roomWallMat,lx,WH/2,lz);
+        const rx2 = wx + AW/2 + pillarW/2;
+        if(pillarW>0) addBox(pillarW,WH,WT,roomWallMat,rx2,WH/2,lz);
+        if(lintelH>0) addBox(AW,lintelH,WT,roomWallMat,wx,AH+lintelH/2,lz);
+        // Arch trim
+        addBox(AW+0.12,0.1,WT+0.05,archMat,wx,AH,lz);
+        addBox(0.1,AH,WT+0.05,archMat,wx-AW/2,AH/2,lz);
+        addBox(0.1,AH,WT+0.05,archMat,wx+AW/2,AH/2,lz);
+      } else {
+        const lz2 = wz - AW/2 - pillarW/2;
+        if(pillarW>0) addBox(WT,WH,pillarW,roomWallMat,wx,WH/2,lz2);
+        const rz2 = wz + AW/2 + pillarW/2;
+        if(pillarW>0) addBox(WT,WH,pillarW,roomWallMat,wx,WH/2,rz2);
+        if(lintelH>0) addBox(WT,lintelH,AW,roomWallMat,wx,AH+lintelH/2,wz);
+        addBox(WT+0.05,0.1,AW+0.12,archMat,wx,AH,wz);
+        addBox(WT+0.05,AH,0.1,archMat,wx,AH/2,wz-AW/2);
+        addBox(WT+0.05,AH,0.1,archMat,wx,AH/2,wz+AW/2);
+      }
+    }
+
+    // Baseboard
+    const bm = new THREE.Mesh(new THREE.BoxGeometry(wW,0.14,0.1), moldMat);
+    bm.position.set(wx,0.07,wz); bm.rotation.y=ry; scene.add(bm);
+    // Crown
+    const cm = new THREE.Mesh(new THREE.BoxGeometry(wW,0.1,0.1), moldMat);
+    cm.position.set(wx,WH-0.05,wz); cm.rotation.y=ry; scene.add(cm);
+  });
+
+  // ── CEILING LIGHT FIXTURES + SPOTLIGHTS ──
+  const lightPos = [
+    [cx-RS*0.25, cz-RS*0.25],
+    [cx+RS*0.25, cz-RS*0.25],
+    [cx-RS*0.25, cz+RS*0.25],
+    [cx+RS*0.25, cz+RS*0.25],
+  ];
+  lightPos.forEach(([lx,lz]) => {
+    const fix = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.1,0.12,8), new THREE.MeshLambertMaterial({color:0x222222}));
+    fix.position.set(lx, WH-0.06, lz); scene.add(fix);
+    const spot = new THREE.SpotLight(0xfff5e0, 2.2, 16, Math.PI/6.5, 0.45, 1.5);
+    spot.position.set(lx, WH-0.12, lz);
+    spot.castShadow = true;
+    spot.shadow.mapSize.width = 512; spot.shadow.mapSize.height = 512;
+    spot.shadow.bias = -0.001;
+    const tgt = new THREE.Object3D(); tgt.position.set(lx, 0, lz);
+    scene.add(tgt); spot.target=tgt; scene.add(spot);
+  });
+
+  // ── PAINTINGS ──
+  const wallArtifacts = room.wallArtifacts || {};
+  Object.entries(wallArtifacts).forEach(([side, ids]) => {
+    if (!ids || ids.length === 0) return;
+    placePaintingsOnWall(side, ids, cx, cz, HS);
+  });
+
+  // ── FLOOR SCULPTURES ──
+  const floorArts = room.floorArtifacts || [];
+  placeSculptures(floorArts, cx, cz, HS);
+}
+
+function placePaintingsOnWall(side, ids, cx, cz, HS) {
+  // Museum spacing: paintings centered with equal gaps
+  // Wall usable width = RS - 1m margins each side
+  const usableW = RS - 2.0;
+  const n = ids.length;
+  // spacing between painting centers
+  const spacing = usableW / n;
+  const startOffset = -(usableW/2) + spacing/2;
+
+  ids.forEach((aid, i) => {
+    const art = CONFIG.artifacts[aid];
+    if (!art || art.type !== 'painting') return;
+    const offset = startOffset + i * spacing;
+    const paintH = art.height || 1.8;
+    // Center painting at golden ratio height ~55% up wall
+    const paintY = WH * 0.52;
+    let px=cx, pz=cz, ry=0;
+
+    if (side==='north') { px=cx+offset; pz=cz-HS+WT/2+0.01; ry=0; }
+    if (side==='south') { px=cx+offset; pz=cz+HS-WT/2-0.01; ry=Math.PI; }
+    if (side==='east')  { px=cx+HS-WT/2-0.01; pz=cz+offset; ry=-Math.PI/2; }
+    if (side==='west')  { px=cx-HS+WT/2+0.01; pz=cz+offset; ry=Math.PI/2; }
+
+    const pw = art.width || 2.4;
+    // Frame
+    const frameG = new THREE.Group();
+    const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(pw+0.16, paintH+0.16, 0.06), frameMat);
+    frameG.add(frameOuter);
+    // Canvas with texture — BasicMaterial so image shows regardless of lighting
+    const tex = loader.load(art.image || '');
+    tex.encoding = THREE.sRGBEncoding;
+    const canvasMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(pw, paintH),
+      new THREE.MeshBasicMaterial({map:tex})
+    );
+    canvasMesh.position.z = 0.04;
+    frameG.add(canvasMesh);
+    frameG.position.set(px, paintY, pz);
+    frameG.rotation.y = ry;
+    scene.add(frameG);
+
+    // Plaque below
+    const plaque = new THREE.Mesh(new THREE.BoxGeometry(1.4,0.22,0.04), plinthMat);
+    const pqOff = 0.3;
+    if(side==='north') plaque.position.set(px, paintY-paintH/2-pqOff, pz+0.02);
+    if(side==='south') { plaque.position.set(px, paintY-paintH/2-pqOff, pz-0.02); plaque.rotation.y=Math.PI; }
+    if(side==='east')  { plaque.position.set(px-0.02, paintY-paintH/2-pqOff, pz); plaque.rotation.y=-Math.PI/2; }
+    if(side==='west')  { plaque.position.set(px+0.02, paintY-paintH/2-pqOff, pz); plaque.rotation.y=Math.PI/2; }
+    scene.add(plaque);
+
+    // Spotlight for this painting
+    const sl = new THREE.SpotLight(0xfff8e0, 2.5, 10, Math.PI/9, 0.3, 2);
+    const slOff = 2.5;
+    if(side==='north') sl.position.set(px, WH-0.3, pz+slOff);
+    if(side==='south') sl.position.set(px, WH-0.3, pz-slOff);
+    if(side==='east')  sl.position.set(px-slOff, WH-0.3, pz);
+    if(side==='west')  sl.position.set(px+slOff, WH-0.3, pz);
+    const st = new THREE.Object3D(); st.position.set(px, paintY, pz);
+    scene.add(st); sl.target=st; scene.add(sl);
+
+    // Interaction trigger
+    const trigger = new THREE.Mesh(new THREE.SphereGeometry(2.2,8,8), new THREE.MeshBasicMaterial({visible:false}));
+    trigger.position.set(px, paintY, pz);
+    trigger.userData = {artifactId: aid};
+    scene.add(trigger);
+    interactables.push(trigger);
+  });
+}
+
+function placeSculptures(ids, cx, cz, HS) {
+  const n = ids.length;
+  ids.forEach((aid, i) => {
+    const art = CONFIG.artifacts[aid];
+    if (!art || art.type !== 'sculpture') return;
+    // Place along center of room, offset per sculpture
+    const offset = (i - (n-1)/2) * 2.5;
+    const sx = cx + offset;
+    const sz = cz;
+
+    // Plinth
+    const plinthH = 1.0;
+    const pb = new THREE.Mesh(new THREE.BoxGeometry(0.65, plinthH, 0.65), plinthMat);
+    pb.position.set(sx, plinthH/2, sz);
+    pb.castShadow=true; pb.receiveShadow=true; scene.add(pb);
+    const pc = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.75), plinthMat);
+    pc.position.set(sx, plinthH+0.03, sz); scene.add(pc);
+
+    // Sculpture object
+    const sc = art.scale || [0.3,0.5,0.3];
+    const col = new THREE.MeshLambertMaterial({color: new THREE.Color(art.color||'#888888')});
+    let geo;
+    if (art.shape==='sphere') geo = new THREE.SphereGeometry(sc[0], 16, 16);
+    else if (art.shape==='torus') geo = new THREE.TorusGeometry(sc[0], sc[2]*0.5, 12, 28);
+    else geo = new THREE.BoxGeometry(sc[0], sc[1], sc[2]);
+    const sculpt = new THREE.Mesh(geo, col);
+    sculpt.position.set(sx, plinthH + sc[1]/2 + 0.1, sz);
+    sculpt.castShadow=true; scene.add(sculpt);
+    // Store ref to animate
+    sculpt.userData = {rotY: Math.random()*Math.PI*2};
+    sculptures.push(sculpt);
+
+    // Spotlight
+    const sl = new THREE.SpotLight(0xfff8e0, 2.2, 8, Math.PI/8, 0.3, 2);
+    sl.position.set(sx+1.5, WH-0.3, sz+1.5);
+    const st = new THREE.Object3D(); st.position.set(sx, plinthH+0.5, sz);
+    scene.add(st); sl.target=st; scene.add(sl);
+
+    // Trigger
+    const trigger = new THREE.Mesh(new THREE.SphereGeometry(2.0,8,8), new THREE.MeshBasicMaterial({visible:false}));
+    trigger.position.set(sx, plinthH, sz);
+    trigger.userData = {artifactId: aid};
+    scene.add(trigger); interactables.push(trigger);
+  });
+}
+
+const sculptures = [];
+
+// Ambient
+const ambient = new THREE.AmbientLight(0xfff8f0, 0.55); scene.add(ambient);
+const fill = new THREE.DirectionalLight(0xfff5e0, 0.35);
+fill.position.set(10,15,10); scene.add(fill);
+
+// Build all rooms
+Object.keys(CONFIG.rooms).forEach(buildRoom);
+
+// ── PLAYER ──
+camera.position.set(0, 1.72, RS*0.3);
+let yaw=0, pitch=0, pointerLocked=false, inspectOpen=false, nearArtifact=null;
+const keys2={};
+
+document.addEventListener('keydown', e => {
+  keys2[e.code]=true;
+  if(e.code==='Escape' && inspectOpen) closeInspect();
+});
+document.addEventListener('keyup', e => keys2[e.code]=false);
+document.addEventListener('mousemove', e => {
+  if(!pointerLocked||inspectOpen) return;
+  yaw -= e.movementX*0.0017;
+  pitch -= e.movementY*0.0017;
+  pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+});
+document.getElementById('c').addEventListener('click', ()=>{
+  if(inspectOpen) return;
+  if(!pointerLocked){ document.getElementById('c').requestPointerLock(); return; }
+  if(nearArtifact) openInspect(nearArtifact);
+});
+document.addEventListener('pointerlockchange',()=>{
+  pointerLocked = document.pointerLockElement===document.getElementById('c');
+});
+
+// ── INSPECT ──
+function openInspect(aid) {
+  const art = CONFIG.artifacts[aid];
+  if(!art) return;
+  inspectOpen=true; visited.add(aid);
+  document.exitPointerLock();
+  document.getElementById('inspect-eyebrow').textContent = art.eyebrow||'';
+  document.getElementById('inspect-title').textContent = art.title||'';
+  document.getElementById('inspect-body').innerHTML = (art.body||'').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  document.getElementById('inspect-citation').textContent = art.citation||'';
+  const img = document.getElementById('inspect-img');
+  if(art.image){ img.src=art.image; img.classList.remove('hidden'); document.getElementById('inspect-img-caption').textContent=art.title; }
+  else { img.classList.add('hidden'); document.getElementById('inspect-img-caption').textContent=''; }
+  document.getElementById('inspect').classList.add('open');
+  buildLegend();
+}
+function closeInspect(){
+  inspectOpen=false;
+  document.getElementById('inspect').classList.remove('open');
+  setTimeout(()=>document.getElementById('c').requestPointerLock(), 300);
+}
+document.getElementById('inspect-close').addEventListener('click', closeInspect);
+
+// ── PROXIMITY ──
+function checkProximity(){
+  let found=null, best=9999;
+  const cp = camera.position;
+  for(const obj of interactables){
+    const d = cp.distanceTo(obj.position);
+    if(d<3.2 && d<best){ best=d; found=obj.userData.artifactId; }
+  }
+  nearArtifact=found;
+  const prompt=document.getElementById('prompt');
+  if(found&&!inspectOpen) prompt.classList.add('show');
+  else prompt.classList.remove('show');
+}
+
+// ── MINIMAP ──
+const mapCtx = document.getElementById('mapcanvas').getContext('2d');
+const MAP_SIZE = 160;
+
+// Compute grid bounds
+let minGX=0,maxGX=0,minGZ=0,maxGZ=0;
+Object.values(roomPositions).forEach(([gx,gz])=>{
+  minGX=Math.min(minGX,gx); maxGX=Math.max(maxGX,gx);
+  minGZ=Math.min(minGZ,gz); maxGZ=Math.max(maxGZ,gz);
+});
+const gridW = maxGX-minGX+1, gridH = maxGZ-minGZ+1;
+const cellSize = Math.min((MAP_SIZE-20)/gridW, (MAP_SIZE-20)/gridH);
+const mapOffX = (MAP_SIZE - gridW*cellSize)/2;
+const mapOffZ = (MAP_SIZE - gridH*cellSize)/2;
+
+function roomToMap(gx,gz) {
+  return [(gx-minGX)*cellSize + mapOffX + cellSize/2,
+          (gz-minGZ)*cellSize + mapOffZ + cellSize/2];
+}
+
+function getRoomArtifacts(rid) {
+  const room = CONFIG.rooms[rid];
+  const all = [];
+  Object.values(room.wallArtifacts||{}).forEach(ids=>all.push(...ids));
+  all.push(...(room.floorArtifacts||[]));
+  return all;
+}
+
+function drawMinimap(){
+  const mc=mapCtx; mc.clearRect(0,0,MAP_SIZE,MAP_SIZE);
+  // Rooms
+  Object.entries(roomPositions).forEach(([rid,[gx,gz]])=>{
+    const [mx,mz] = roomToMap(gx,gz);
+    const cs = cellSize-4;
+    const roomArts = getRoomArtifacts(rid);
+    const allSeen = roomArts.length > 0 && roomArts.every(a => visited.has(a));
+    mc.fillStyle = allSeen ? 'rgba(200,169,110,0.35)' : 'rgba(255,255,255,0.1)';
+    mc.strokeStyle = 'rgba(255,255,255,0.3)';
+    mc.lineWidth=1;
+    mc.fillRect(mx-cs/2, mz-cs/2, cs, cs);
+    mc.strokeRect(mx-cs/2, mz-cs/2, cs, cs);
+    // Doorway gaps
+    const room=CONFIG.rooms[rid];
+    Object.keys(room.doors||{}).forEach(dir=>{
+      mc.fillStyle='rgba(0,0,0,0.7)';
+      const gw=cs*0.35, gt=4;
+      if(dir==='north') mc.clearRect(mx-gw/2, mz-cs/2-1, gw, gt+1);
+      if(dir==='south') mc.clearRect(mx-gw/2, mz+cs/2-2, gw, gt+1);
+      if(dir==='east')  mc.clearRect(mx+cs/2-2, mz-gw/2, gt+1, gw);
+      if(dir==='west')  mc.clearRect(mx-cs/2-1, mz-gw/2, gt+1, gw);
+    });
+    // Wall artifacts — tick marks along the correct minimap wall edge
+    const edgeInset = 4;
+    const tickLen = 5;
+    ['north','south','east','west'].forEach(dir => {
+      const wids = (CONFIG.rooms[rid].wallArtifacts||{})[dir] || [];
+      if (!wids.length) return;
+      wids.forEach((aid, i) => {
+        const t = (i + 1) / (wids.length + 1);
+        let tx, tz, dx, dz;
+        if (dir==='north') { tx=mx-cs/2+t*cs; tz=mz-cs/2+edgeInset; dx=0; dz=tickLen; }
+        else if (dir==='south') { tx=mx-cs/2+t*cs; tz=mz+cs/2-edgeInset; dx=0; dz=-tickLen; }
+        else if (dir==='east')  { tx=mx+cs/2-edgeInset; tz=mz-cs/2+t*cs; dx=-tickLen; dz=0; }
+        else                    { tx=mx-cs/2+edgeInset; tz=mz-cs/2+t*cs; dx=tickLen; dz=0; }
+        mc.strokeStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.5)';
+        mc.lineWidth = 2;
+        mc.beginPath(); mc.moveTo(tx, tz); mc.lineTo(tx+dx, tz+dz); mc.stroke();
+        // dot cap
+        mc.beginPath(); mc.arc(tx, tz, 1.5, 0, Math.PI*2);
+        mc.fillStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.5)';
+        mc.fill();
+      });
+    });
+    // Floor artifacts — dots near room center
+    (CONFIG.rooms[rid].floorArtifacts||[]).forEach((aid, i, arr) => {
+      const offset = (i - (arr.length-1)/2) * (cs * 0.2);
+      mc.beginPath(); mc.arc(mx+offset, mz, 3.5, 0, Math.PI*2);
+      mc.fillStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.35)';
+      mc.fill();
+      mc.strokeStyle='rgba(255,255,255,0.3)'; mc.lineWidth=1; mc.stroke();
+    });
+    // Room name tiny
+    mc.fillStyle='rgba(255,255,255,0.3)';
+    mc.font='6px Helvetica Neue, sans-serif';
+    mc.textAlign='center';
+    mc.fillText(CONFIG.rooms[rid].name.slice(0,12), mx, mz+cs/2+8);
+  });
+  // Player arrow
+  const wp = camera.position;
+  const pmx = (wp.x/RS - minGX)*cellSize + mapOffX + cellSize/2;
+  const pmz = (wp.z/RS - minGZ)*cellSize + mapOffZ + cellSize/2;
+  // Forward on canvas: world fwd = (-sin(yaw), 0, -cos(yaw))
+  // map x = world x, map y = world z → canvas fwd = (-sin(yaw), -cos(yaw))
+  const adx = -Math.sin(yaw), adz = -Math.cos(yaw);
+  const arrowLen = 10, arrowSide = 5;
+  const tipX = pmx + adx*arrowLen, tipZ = pmz + adz*arrowLen;
+  const baseX = pmx - adx*4,  baseZ = pmz - adz*4;
+  // perpendicular
+  const px2 = -adz, pz2 = adx;
+  mc.beginPath();
+  mc.moveTo(tipX, tipZ);
+  mc.lineTo(baseX + px2*arrowSide, baseZ + pz2*arrowSide);
+  mc.lineTo(baseX - px2*arrowSide, baseZ - pz2*arrowSide);
+  mc.closePath();
+  mc.fillStyle='#FFD700'; mc.fill();
+  mc.strokeStyle='rgba(0,0,0,0.5)'; mc.lineWidth=0.8; mc.stroke();
+}
+
+// ── LEGEND ──
+function buildLegend(){
+  const el=document.getElementById('minimap-legend');
+  el.innerHTML='';
+  Object.entries(CONFIG.artifacts).forEach(([aid,art])=>{
+    const row=document.createElement('div');
+    row.className='legend-row'+(visited.has(aid)?' seen':'');
+    const dot=document.createElement('div');
+    dot.className='legend-dot'+(visited.has(aid)?' seen':'');
+    const name=document.createElement('div');
+    name.className='legend-name';
+    name.textContent=art.title||aid;
+    name.title=art.title||aid;
+    row.appendChild(dot); row.appendChild(name);
+    el.appendChild(row);
+  });
+}
+buildLegend();
+
+// ── COLLISION ──
+function isBlocked(nx,ny,nz){
+  // Room bounds check: find which room we're in by proximity
+  let inside=false;
+  Object.entries(roomPositions).forEach(([rid,[gx,gz]])=>{
+    const wcx=gx*RS, wcz=gz*RS;
+    const pad=0.4;
+    if(nx>wcx-RS/2+pad && nx<wcx+RS/2-pad && nz>wcz-RS/2+pad && nz<wcz+RS/2-pad) inside=true;
+    // Also allow doorway transitions
+    const room=CONFIG.rooms[rid];
+    Object.entries(room.doors||{}).forEach(([dir,nrid])=>{
+      const DW=AW/2;
+      if(dir==='north'&&nz<wcz-RS/2&&nz>wcz-RS/2-RS&&nx>wcx-DW&&nx<wcx+DW) inside=true;
+      if(dir==='south'&&nz>wcz+RS/2&&nz<wcz+RS/2+RS&&nx>wcx-DW&&nx<wcx+DW) inside=true;
+      if(dir==='east' &&nx>wcx+RS/2&&nx<wcx+RS/2+RS&&nz>wcz-DW&&nz<wcz+DW) inside=true;
+      if(dir==='west' &&nx<wcx-RS/2&&nx>wcx-RS/2-RS&&nz>wcz-DW&&nz<wcz+DW) inside=true;
+    });
+  });
+  return !inside;
+}
+
+// ── LOOP ──
+const clock = new THREE.Clock();
+let started=false;
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(!started){ renderer.render(scene,camera); return; }
+  const delta=Math.min(clock.getDelta(),0.05);
+
+  // Rotate sculptures
+  sculptures.forEach(s=>{ s.rotation.y += 0.004; });
+
+  if(!inspectOpen){
+    camera.rotation.order='YXZ';
+    camera.rotation.y=yaw; camera.rotation.x=pitch;
+    const spd=5.5;
+    const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const move=new THREE.Vector3();
+    if(keys2['KeyW']||keys2['ArrowUp'])    move.add(fwd.clone().multiplyScalar(spd*delta));
+    if(keys2['KeyS']||keys2['ArrowDown'])  move.sub(fwd.clone().multiplyScalar(spd*delta));
+    if(keys2['KeyA']||keys2['ArrowLeft'])  move.sub(rgt.clone().multiplyScalar(spd*delta));
+    if(keys2['KeyD']||keys2['ArrowRight']) move.add(rgt.clone().multiplyScalar(spd*delta));
+    const nx=camera.position.x+move.x, nz=camera.position.z+move.z;
+    if(!isBlocked(nx,camera.position.y,camera.position.z)) camera.position.x=nx;
+    if(!isBlocked(camera.position.x,camera.position.y,nz)) camera.position.z=nz;
+    camera.position.y=1.72;
+    checkProximity();
+  }
+  drawMinimap();
+  renderer.render(scene,camera);
+}
+
+document.getElementById('enter').addEventListener('click',()=>{
+  const t=document.getElementById('title');
+  t.style.opacity='0';
+  setTimeout(()=>{ t.style.display='none'; started=true; clock.start();
+    document.getElementById('c').requestPointerLock(); },900);
+});
+
+animate();
+</script>
+</body>
+</html>
