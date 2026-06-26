@@ -178,6 +178,7 @@ const CONFIG = {
     },
     intro_sculpture: {
       type: "sculpture", shape: "box", color: "#c8a96e", scale: [0.3, 0.8, 0.3],
+      decorative: true,
       eyebrow: "Sculpture — The Door",
       title: "The Door That Was Closed",
       body: "For most of the 20th century, a single door determined a child's educational fate — the door to the general education classroom, often closed before the child had a chance to prove themselves.\n\nThis sculpture represents that door. Its proportions — taller than wide, narrow, slightly imposing — mirror the experience of a system designed to exclude.",
@@ -210,6 +211,7 @@ const CONFIG = {
     sculpture_stethoscope: {
       type: "sculpture", shape: "torus", color: "#888888", scale: [0.22, 0.22, 0.06],
       eyebrow: "Artifact — The Stethoscope",
+      decorative: true,
       title: "The Instrument of Diagnosis",
       body: "The stethoscope entered education through the medical model — the belief that a child's capacity to learn could be measured by clinical instruments.\n\nFor much of the 20th century, physicians rather than educators determined educational placement. A child's future was shaped not by what they could do in a classroom, but by what a test could detect in a clinic.\n\nThe stethoscope here is not a villain. It is a reminder that instruments designed for one context — medicine — carry assumptions that may not translate to another.",
       citation: "Concept: Medicalization of education. IEP history and clinical assessment in schools."
@@ -243,6 +245,7 @@ const CONFIG = {
       eyebrow: "Sculpture — The Barrier",
       title: "What the Environment Puts in the Way",
       body: "This red form represents an environmental barrier — arbitrary, structural, and removable.\n\nThe barrier is not malicious. It was built by people who did not consider that others might need to pass through. That is the nature of most barriers in education: not designed to exclude, but excluding nonetheless.\n\nThe question universal design asks is simple: who did we forget to design for? And what would it take to remove this?",
+      decorative: true,
       citation: "Concept: Environmental barriers, Universal Design for Learning, structural exclusion."
     },
     painting_exit: {
@@ -739,10 +742,10 @@ function placeSculptures(ids, cx, cz, HS) {
     const sculpt = new THREE.Mesh(geo, col);
     sculpt.position.set(sx, plinthH + sc[1]/2 + 0.1, sz);
     sculpt.castShadow=true; scene.add(sculpt);
-    // Store ref to animate + make it click-to-inspect
+    // Store ref to animate. Click-to-inspect only for non-decorative sculptures.
     sculpt.userData = {rotY: Math.random()*Math.PI*2, artifactId: aid};
     sculptures.push(sculpt);
-    sculptureClickables.push(sculpt);
+    if(!art.decorative) sculptureClickables.push(sculpt);
 
     // (No per-sculpture spotlight — the room's single ceiling spot lights it and casts its
     //  shadow. Keeping light count low is what lets the PBR shader compile reliably.)
@@ -1094,12 +1097,15 @@ function roomToMap(gx,gz) {
           (gz-minGZ)*cellSize + mapOffZ + cellSize/2];
 }
 
+// An artifact flagged `decorative: true` in CONFIG is display-only — skipped here so it
+// never appears in the legend/minimap or counts toward room completion.
+function isReadable(aid){ return !(CONFIG.artifacts[aid]||{}).decorative; }
 function getRoomArtifacts(rid) {
   const room = CONFIG.rooms[rid];
   const all = [];
   Object.values(room.wallArtifacts||{}).forEach(ids=>all.push(...ids));
   all.push(...(room.floorArtifacts||[]));
-  return all;
+  return all.filter(isReadable);
 }
 
 // Numbered order of rooms (ties each map box to its legend group header)
@@ -1140,7 +1146,7 @@ function drawMinimap(){
     // (green once viewed). Position along the edge mirrors their spacing in the room.
     const inset=3.5, tabLen=Math.max(5, cs*0.18), tabW=3;
     ['north','south','east','west'].forEach(dir=>{
-      const wids=(room.wallArtifacts||{})[dir]||[];
+      const wids=((room.wallArtifacts||{})[dir]||[]).filter(isReadable);
       wids.forEach((aid,i)=>{
         const t=(i+1)/(wids.length+1);
         mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.7)';
@@ -1154,7 +1160,7 @@ function drawMinimap(){
     });
     // Sculpture markers — little dots tucked into the bottom-left corner so they don't
     // collide with the centred room number or the wall tabs.
-    (room.floorArtifacts||[]).forEach((aid,i)=>{
+    (room.floorArtifacts||[]).filter(isReadable).forEach((aid,i)=>{
       mc.beginPath();
       mc.arc(mx-cs/2+6+i*6, mz+cs/2-6, 2.2, 0, Math.PI*2);
       mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.6)';
