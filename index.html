@@ -11,47 +11,47 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:non
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
 /* hover tooltip ("Click to read") that follows the cursor over artwork */
-#hovertip{position:fixed;z-index:25;background:rgba(10,10,10,.82);color:#fff;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,-160%);white-space:nowrap}
+#hovertip{position:fixed;z-index:25;background:rgba(30,25,19,.86);color:#f4ede1;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(216,184,120,.35);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,120%);white-space:nowrap}
 #hovertip.show{opacity:1}
 
 /* ── MINIMAP ── (no text selection anywhere in it) */
-#minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(8,8,8,.8);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px 14px;backdrop-filter:blur(6px);user-select:none;-webkit-user-select:none}
+#minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(246,243,236,.85);border:1px solid rgba(70,58,42,.18);border-radius:10px;padding:12px 14px;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
 #minimap-header{display:flex;align-items:center;justify-content:space-between;gap:14px}
-#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.88);font-weight:600}
-#minimap-toggle{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .2s;padding:0}
-#minimap-toggle:hover{background:rgba(255,255,255,.22)}
+#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(42,34,24,.9);font-weight:600}
+#minimap-toggle{background:rgba(70,58,42,.08);border:1px solid rgba(70,58,42,.25);color:#3a3022;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .2s;padding:0}
+#minimap-toggle:hover{background:rgba(70,58,42,.16)}
 #minimap-body{margin-top:10px}
 #minimap.min #minimap-body{display:none}
 #mapcanvas{display:block;border-radius:6px}
-#minimap-legend{display:flex;flex-direction:column;gap:5px;margin-top:12px;max-height:calc(100vh - 300px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+#minimap-legend{display:flex;flex-direction:column;gap:5px;margin-top:12px;max-height:calc(100vh - 300px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
 #minimap-legend::-webkit-scrollbar{width:3px}
-#minimap-legend::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
-.legend-group{font-family:'Helvetica Neue',sans-serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:6px}
+#minimap-legend::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
+.legend-group{font-family:'Helvetica Neue',sans-serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(60,50,36,.62);font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:6px}
 .legend-group:first-child{margin-top:2px}
-.legend-group.done{color:#6cd27a}
-.legend-row{display:flex;align-items:center;gap:8px;padding-left:4px;font-family:'Helvetica Neue',sans-serif;font-size:11.5px;color:rgba(255,255,255,.72);cursor:default;transition:color .2s}
-.legend-row.seen{color:#fff}
-.legend-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);flex-shrink:0;transition:background .25s,border-color .25s}
-.legend-dot.seen{background:#6cd27a;border-color:#6cd27a}
+.legend-group.done{color:#3f9e54}
+.legend-row{display:flex;align-items:center;gap:8px;padding-left:4px;font-family:'Helvetica Neue',sans-serif;font-size:11.5px;color:rgba(50,42,30,.78);cursor:default;transition:color .2s}
+.legend-row.seen{color:#241d14}
+.legend-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(70,58,42,.4);flex-shrink:0;transition:background .25s,border-color .25s}
+.legend-dot.seen{background:#3f9e54;border-color:#3f9e54}
 .legend-name{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── INSPECT OVERLAY ── */
 #inspect{position:fixed;inset:0;z-index:40;display:flex;align-items:stretch;opacity:0;pointer-events:none;transition:opacity .45s}
 #inspect.open{opacity:1;pointer-events:all}
-#inspect-bg{position:absolute;inset:0;background:rgba(6,6,10,.92)}
+#inspect-bg{position:absolute;inset:0;background:rgba(245,242,234,.95);backdrop-filter:blur(3px)}
 #inspect-inner{position:relative;z-index:2;display:flex;width:100%;height:100%;padding:60px 6vw 60px 6vw;gap:5vw;align-items:flex-start}
 #inspect-left{flex:0 0 52%;display:flex;flex-direction:column;align-items:flex-start;height:100%}
-#inspect-img{width:100%;max-height:72vh;object-fit:cover;border:1px solid rgba(255,255,255,.08)}
-#inspect-img-caption{margin-top:10px;font-family:'Helvetica Neue',sans-serif;font-size:11px;color:rgba(255,255,255,.3);letter-spacing:.08em}
-#inspect-right{flex:1;overflow-y:auto;height:calc(100vh - 120px);padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+#inspect-img{width:100%;max-height:72vh;object-fit:cover;border:1px solid rgba(70,58,42,.18)}
+#inspect-img-caption{margin-top:10px;font-family:'Helvetica Neue',sans-serif;font-size:11px;color:rgba(50,42,30,.5);letter-spacing:.08em}
+#inspect-right{flex:1;overflow-y:auto;height:calc(100vh - 120px);padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
 #inspect-right::-webkit-scrollbar{width:3px}
-#inspect-right::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
-#inspect-eyebrow{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#c8a96e;margin-bottom:14px}
-#inspect-title{font-size:28px;font-weight:400;color:#fff;line-height:1.2;margin-bottom:24px}
-#inspect-body{font-size:14px;color:rgba(255,255,255,.72);line-height:1.9;font-family:'Helvetica Neue',sans-serif}
-#inspect-citation{margin-top:24px;font-size:11px;color:rgba(255,255,255,.28);font-style:italic;border-top:1px solid rgba(255,255,255,.08);padding-top:16px;font-family:'Helvetica Neue',sans-serif}
-#inspect-close{position:fixed;top:24px;right:28px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.15);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:'Helvetica Neue',sans-serif;transition:background .2s;z-index:50}
-#inspect-close:hover{background:rgba(255,255,255,.18);color:#fff}
+#inspect-right::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
+#inspect-eyebrow{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9c7b34;margin-bottom:14px}
+#inspect-title{font-size:28px;font-weight:400;color:#241d14;line-height:1.2;margin-bottom:24px}
+#inspect-body{font-size:14px;color:rgba(44,36,26,.85);line-height:1.9;font-family:'Helvetica Neue',sans-serif}
+#inspect-citation{margin-top:24px;font-size:11px;color:rgba(44,36,26,.55);font-style:italic;border-top:1px solid rgba(70,58,42,.18);padding-top:16px;font-family:'Helvetica Neue',sans-serif}
+#inspect-close{position:fixed;top:24px;right:28px;background:rgba(70,58,42,.07);color:rgba(50,42,30,.65);border:1px solid rgba(70,58,42,.22);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:'Helvetica Neue',sans-serif;transition:background .2s;z-index:50}
+#inspect-close:hover{background:rgba(70,58,42,.15);color:#241d14}
 
 /* ── TITLE ── */
 #title{position:fixed;inset:0;background:#f5f0e8;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;transition:opacity .9s}
@@ -123,6 +123,9 @@ const CONFIG = {
   // artifacts: list artifact IDs placed in this room (auto-spaced on walls)
   // wallArtifacts: map wall name -> [artifact ids] for paintings
   // floorArtifacts: [artifact ids] for sculptures placed on floor
+  // windows: OPTIONAL list of walls to put windows on, e.g. windows: ["north","east"].
+  //          If omitted, windows auto-appear on any solid wall with no door and no paintings.
+  //          (A wall can hold paintings OR a window cleanly — avoid listing both on one wall.)
   rooms: {
     entry: {
       name: "Welcome Hall",
@@ -532,17 +535,27 @@ function buildRoom(rid) {
       }
     }
 
-    // Baseboard
-    const bm = new THREE.Mesh(new THREE.BoxGeometry(wW,0.14,0.1), moldMat);
-    bm.position.set(wx,0.07,wz); bm.rotation.y=ry; scene.add(bm);
+    // Baseboard — on door walls, split into the two sections beside the arch so there's no
+    // raised strip ("curb") running across the doorway threshold to step over.
+    if(hasDoor){
+      const pillarW=(RS-AW)/2, off=AW/2+pillarW/2;
+      const seg=(sx,sz)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(pillarW,0.14,0.1),moldMat); b.position.set(sx,0.07,sz); b.rotation.y=ry; scene.add(b); };
+      if(side==='north'||side==='south'){ seg(wx-off,wz); seg(wx+off,wz); }
+      else { seg(wx,wz-off); seg(wx,wz+off); }
+    } else {
+      const bm = new THREE.Mesh(new THREE.BoxGeometry(wW,0.14,0.1), moldMat);
+      bm.position.set(wx,0.07,wz); bm.rotation.y=ry; scene.add(bm);
+    }
     // Crown
     const cm = new THREE.Mesh(new THREE.BoxGeometry(wW,0.1,0.1), moldMat);
     cm.position.set(wx,WH-0.05,wz); cm.rotation.y=ry; scene.add(cm);
   });
 
-  // ── WINDOWS ── on any solid wall that has neither a door nor paintings.
+  // ── WINDOWS ── explicit per-room `windows: ["north", ...]` if given; otherwise auto-placed
+  // on any solid wall that has neither a door nor paintings. Door walls are always skipped.
   const usedWalls = new Set([...Object.keys(doors), ...Object.keys(room.wallArtifacts||{})]);
-  sides.forEach(side => { if(!usedWalls.has(side)) placeWindow(side, cx, cz, HS); });
+  const windowSides = room.windows || sides.filter(s => !usedWalls.has(s));
+  windowSides.forEach(side => { if(!doors[side]) placeWindow(side, cx, cz, HS); });
 
   // ── CEILING LIGHT FIXTURES + ONE SHADOW-CASTING SPOTLIGHT PER ROOM ──
   // IMPORTANT: PBR (MeshStandardMaterial) lights per-pixel and each shadow map costs a
@@ -657,8 +670,8 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     // Sits just behind the canvas plane and is slightly larger than the frame, so its
     // outer edge reads as a bright outline around the painting when toggled visible.
     const highlight = new THREE.Mesh(
-      new THREE.PlaneGeometry(pw+0.34, paintH+0.34),
-      new THREE.MeshBasicMaterial({color:0xffd87a, transparent:true, opacity:0.9})
+      new THREE.PlaneGeometry(pw+0.46, paintH+0.46),
+      new THREE.MeshBasicMaterial({color:0xffd062, transparent:true, opacity:1.0})
     );
     highlight.position.z = 0.02;
     highlight.visible = false;
@@ -675,6 +688,9 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     );
     canvasMesh.position.z = 0.04;
     frameG.add(canvasMesh);
+    // Link the canvas to its highlight so hovering can brighten the artwork itself, not just
+    // the gold border (color >1 multiplies the texture brighter; reset to 1 on un-hover).
+    highlight.userData.canvas = canvasMesh;
     frameG.position.set(px, paintY, pz);
     frameG.rotation.y = ry;
     scene.add(frameG);
@@ -885,20 +901,21 @@ let yaw=0, pitch=0, inspectOpen=false;
 const floorCursor = new THREE.Group();
 const fcRing = new THREE.Mesh(
   new THREE.RingGeometry(0.26, 0.36, 48),
-  new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
+  new THREE.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
 );
 const fcDot = new THREE.Mesh(
   new THREE.CircleGeometry(0.07, 24),
-  new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
+  new THREE.MeshBasicMaterial({color:0x2f6fd0, transparent:true, opacity:0.98, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
 );
 fcRing.rotation.x = fcDot.rotation.x = -Math.PI/2;
 fcRing.renderOrder = fcDot.renderOrder = 999;
 floorCursor.add(fcRing, fcDot);
 floorCursor.visible = false;
 scene.add(floorCursor);
-// White = a plain walk-here spot; gold = clicking here snaps you to a painting's best view.
+// Blue = a plain walk-here spot; amber = clicking here snaps you to a painting's best view.
+// Blue/amber is a high-contrast, colourblind-safe pair and both read clearly on the pale floor.
 function setFloorCursorMode(snap){
-  const col = snap ? 0xffd87a : 0xffffff;
+  const col = snap ? 0xff9e2b : 0x2f6fd0;
   fcRing.material.color.setHex(col);
   fcDot.material.color.setHex(col);
 }
@@ -947,9 +964,15 @@ function resolveFloorTarget(x, z){
 let hoveredHighlight = null;
 function setHighlight(hl){
   if(hoveredHighlight === hl) return;
-  if(hoveredHighlight) hoveredHighlight.visible = false;
+  if(hoveredHighlight){
+    hoveredHighlight.visible = false;
+    const c = hoveredHighlight.userData.canvas; if(c) c.material.color.setScalar(1);
+  }
   hoveredHighlight = hl;
-  if(hoveredHighlight) hoveredHighlight.visible = true;
+  if(hoveredHighlight){
+    hoveredHighlight.visible = true;
+    const c = hoveredHighlight.userData.canvas; if(c) c.material.color.setScalar(1.28); // brighten the art
+  }
 }
 
 const canvasEl = document.getElementById('c');
@@ -1134,7 +1157,7 @@ document.getElementById('inspect-close').addEventListener('click', closeInspect)
 // dead space, and rendered at high-DPI to stay crisp. Each room is a small box in the top of
 // its cell with its name printed *below* the box (outside it).
 const MAP_DPR  = Math.max(2, window.devicePixelRatio || 1);
-const SEEN_COLOR = '#6cd27a';                 // green = visited
+const SEEN_COLOR = '#3f9e54';                 // green = visited (darkened for the light map)
 
 // Grid bounds of the dynamically-solved layout
 let minGX=0,maxGX=0,minGZ=0,maxGZ=0;
@@ -1203,8 +1226,8 @@ function drawMinimap(){
     const cs = cellSize-10;
     const roomArts = getRoomArtifacts(rid);
     const allSeen = roomArts.length > 0 && roomArts.every(a => visited.has(a));
-    mc.fillStyle   = allSeen ? 'rgba(108,210,122,0.3)' : 'rgba(255,255,255,0.12)';
-    mc.strokeStyle = allSeen ? SEEN_COLOR : 'rgba(255,255,255,0.45)';
+    mc.fillStyle   = allSeen ? 'rgba(63,158,84,0.20)' : 'rgba(60,50,36,0.10)';
+    mc.strokeStyle = allSeen ? SEEN_COLOR : 'rgba(60,50,36,0.42)';
     mc.lineWidth   = allSeen ? 1.5 : 1;
     roundRect(mc, mx-cs/2, mz-cs/2, cs, cs, 5); mc.fill(); mc.stroke();
     // Doorway gaps (carved out of the box edges)
@@ -1223,7 +1246,7 @@ function drawMinimap(){
       const wids=((room.wallArtifacts||{})[dir]||[]).filter(isReadable);
       wids.forEach((aid,i)=>{
         const t=(i+1)/(wids.length+1);
-        mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.7)';
+        mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(60,50,36,0.6)';
         let tx,ty,w,h;
         if(dir==='north'){ tx=mx-cs/2+t*cs-tabLen/2; ty=mz-cs/2+inset;       w=tabLen; h=tabW; }
         else if(dir==='south'){ tx=mx-cs/2+t*cs-tabLen/2; ty=mz+cs/2-inset-tabW; w=tabLen; h=tabW; }
@@ -1237,11 +1260,11 @@ function drawMinimap(){
     (room.floorArtifacts||[]).filter(isReadable).forEach((aid,i)=>{
       mc.beginPath();
       mc.arc(mx-cs/2+6+i*6, mz+cs/2-6, 2.2, 0, Math.PI*2);
-      mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.6)';
+      mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(60,50,36,0.55)';
       mc.fill();
     });
     // Room number (matches the legend group header)
-    mc.fillStyle = allSeen ? SEEN_COLOR : 'rgba(255,255,255,0.82)';
+    mc.fillStyle = allSeen ? SEEN_COLOR : 'rgba(50,42,30,0.85)';
     mc.font='700 14px Helvetica Neue, sans-serif';
     mc.textAlign='center'; mc.textBaseline='middle';
     mc.fillText(String(ROOM_ORDER.indexOf(rid)+1), mx, mz+0.5);
@@ -1256,8 +1279,8 @@ function drawMinimap(){
   const ang = Math.atan2(adz, adx);
   const coneR = cellSize*0.72, coneHalf = Math.PI/5;   // beam reach + spread
   const grad = mc.createRadialGradient(pmx, pmz, 1, pmx, pmz, coneR);
-  grad.addColorStop(0, 'rgba(255,241,196,0.5)');       // bright at the lens, fades out
-  grad.addColorStop(1, 'rgba(255,241,196,0)');
+  grad.addColorStop(0, 'rgba(47,111,208,0.4)');        // blue beam (matches floor cursor), fades out
+  grad.addColorStop(1, 'rgba(47,111,208,0)');
   mc.beginPath();
   mc.moveTo(pmx, pmz);
   mc.arc(pmx, pmz, coneR, ang-coneHalf, ang+coneHalf);
@@ -1265,8 +1288,8 @@ function drawMinimap(){
   mc.fillStyle = grad; mc.fill();
   // player position dot (the "flashlight")
   mc.beginPath(); mc.arc(pmx, pmz, 3.4, 0, Math.PI*2);
-  mc.fillStyle = '#fff'; mc.fill();
-  mc.strokeStyle = 'rgba(0,0,0,0.45)'; mc.lineWidth = 1; mc.stroke();
+  mc.fillStyle = '#2f6fd0'; mc.fill();
+  mc.strokeStyle = 'rgba(255,255,255,0.8)'; mc.lineWidth = 1; mc.stroke();
 }
 
 // ── LEGEND ── grouped by room so visitors can see which rooms they've completed
