@@ -7,18 +7,8 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;overflow:hidden;font-family:'Georgia',serif}
+/* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
 #c{display:block;width:100vw;height:100vh;cursor:grab}
-#c.looking{cursor:grabbing}
-
-/* crosshair */
-#xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:5;width:20px;height:20px}
-#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(255,255,255,.65)}
-#xhair::before{width:14px;height:1px;top:9px;left:3px}
-#xhair::after{width:1px;height:14px;top:3px;left:9px}
-
-/* interact prompt */
-#prompt{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(10,10,10,.75);color:#fff;padding:8px 22px;border-radius:20px;font-size:13px;letter-spacing:.1em;border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .3s;pointer-events:none;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px)}
-#prompt.show{opacity:1}
 
 /* controls */
 #hints{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;opacity:.45;pointer-events:none}
@@ -68,11 +58,9 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="xhair"></div>
-<div id="prompt">Click artwork to read</div>
 <div id="hints">
   <span class="hint">WASD — Move</span>
-  <span class="hint">Drag — Look</span>
+  <span class="hint">Drag — Pan</span>
   <span class="hint">Click floor — Walk there</span>
   <span class="hint">Click artwork — Read</span>
 </div>
@@ -597,6 +585,16 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     const pw = art.width || 2.4;
     // Frame
     const frameG = new THREE.Group();
+    // Hover highlight: a glowing gold border that peeks out behind the black frame.
+    // Sits just behind the canvas plane and is slightly larger than the frame, so its
+    // outer edge reads as a bright outline around the painting when toggled visible.
+    const highlight = new THREE.Mesh(
+      new THREE.PlaneGeometry(pw+0.34, paintH+0.34),
+      new THREE.MeshBasicMaterial({color:0xffd87a, transparent:true, opacity:0.9})
+    );
+    highlight.position.z = 0.02;
+    highlight.visible = false;
+    frameG.add(highlight);
     const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(pw+0.16, paintH+0.16, 0.06), frameMat);
     frameOuter.castShadow = true; frameOuter.receiveShadow = true;
     frameG.add(frameOuter);
@@ -645,7 +643,7 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
       targetPitch: -Math.atan2(paintY - 1.72, wallInset)
     };
     paintingViewpoints.push(vp);
-    paintingClickables.push({mesh: canvasMesh, aid, vp});
+    paintingClickables.push({mesh: canvasMesh, aid, vp, highlight});
   });
 }
 
@@ -677,9 +675,10 @@ function placeSculptures(ids, cx, cz, HS) {
     const sculpt = new THREE.Mesh(geo, col);
     sculpt.position.set(sx, plinthH + sc[1]/2 + 0.1, sz);
     sculpt.castShadow=true; scene.add(sculpt);
-    // Store ref to animate
-    sculpt.userData = {rotY: Math.random()*Math.PI*2};
+    // Store ref to animate + make it click-to-inspect
+    sculpt.userData = {rotY: Math.random()*Math.PI*2, artifactId: aid};
     sculptures.push(sculpt);
+    sculptureClickables.push(sculpt);
 
     // (No per-sculpture spotlight — the room's single ceiling spot lights it and casts its
     //  shadow. Keeping light count low is what lets the PBR shader compile reliably.)
@@ -693,8 +692,9 @@ function placeSculptures(ids, cx, cz, HS) {
 }
 
 const sculptures = [];
+const sculptureClickables = []; // sculpture meshes (click to inspect)
 const paintingViewpoints = []; // {targetPos, targetYaw, targetPitch}
-const paintingClickables = []; // {mesh, aid, vp}
+const paintingClickables = []; // {mesh, aid, vp, highlight}
 const floorMeshes = [];
 let travel = null;  // {fromPos, toPos, fromYaw, toYaw, fromPitch, toPitch, elapsed, duration}
 
@@ -732,8 +732,35 @@ Object.keys(CONFIG.rooms).forEach(buildRoom);
 
 // ── PLAYER ──
 camera.position.set(0, 1.72, RS*0.3);
-let yaw=0, pitch=0, inspectOpen=false, nearArtifact=null;
+let yaw=0, pitch=0, inspectOpen=false;
 const keys2={};
+
+// ── FLOOR NAVIGATION CURSOR (Google-Maps style circle on the ground) ──
+// A ring + centre dot that snaps to whatever floor point the mouse is over, showing
+// exactly where a click would walk you. Hidden when hovering walls or artwork.
+const floorCursor = new THREE.Group();
+const fcRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.26, 0.36, 48),
+  new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
+);
+const fcDot = new THREE.Mesh(
+  new THREE.CircleGeometry(0.07, 24),
+  new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.95, side:THREE.DoubleSide, depthWrite:false, depthTest:false})
+);
+fcRing.rotation.x = fcDot.rotation.x = -Math.PI/2;
+fcRing.renderOrder = fcDot.renderOrder = 999;
+floorCursor.add(fcRing, fcDot);
+floorCursor.visible = false;
+scene.add(floorCursor);
+
+// Currently highlighted painting (cleared as the mouse moves away)
+let hoveredHighlight = null;
+function setHighlight(hl){
+  if(hoveredHighlight === hl) return;
+  if(hoveredHighlight) hoveredHighlight.visible = false;
+  hoveredHighlight = hl;
+  if(hoveredHighlight) hoveredHighlight.visible = true;
+}
 
 const canvasEl = document.getElementById('c');
 
@@ -749,80 +776,109 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => keys2[e.code]=false);
 
+// Shared raycaster + helper to turn a mouse event into a Raycaster
+const raycaster = new THREE.Raycaster();
+function rayFrom(e){
+  raycaster.setFromCamera(new THREE.Vector2(
+    (e.clientX/window.innerWidth)*2-1,
+    -(e.clientY/window.innerHeight)*2+1
+  ), camera);
+  return raycaster;
+}
+
 canvasEl.addEventListener('mousedown', e => {
   if(inspectOpen || e.button!==0) return;
   isLooking=true; downX=e.clientX; downY=e.clientY;
-  canvasEl.classList.add('looking');
 });
 window.addEventListener('mousemove', e => {
   if(inspectOpen) return;
   if(isLooking){
-    // "Grab the world" model (like Street View): the scene follows your cursor, so dragging
-    // right pans the view right and dragging down tilts it up. This matches the grab cursor,
-    // unlike FPS look (which would move the world opposite to the drag).
+    // A drag anywhere pans the view. "Grab the world" model (like Street View): the scene
+    // follows the cursor, so dragging right pans right and dragging down tilts up — which is
+    // why the cursor reads as a closed/grabbing hand while dragging.
+    const moved = Math.abs(e.clientX-downX) + Math.abs(e.clientY-downY);
+    if(moved >= 6){
+      canvasEl.style.cursor = 'grabbing';
+      floorCursor.visible = false;
+      setHighlight(null);
+    }
     yaw   += e.movementX*0.0013;
     pitch += e.movementY*0.0013;
     pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
     return;
   }
   if(!started) return;
-  // Cursor hint: pointer over clickable surfaces, grab elsewhere
-  const hray = new THREE.Raycaster();
-  hray.setFromCamera(new THREE.Vector2(
-    (e.clientX/window.innerWidth)*2-1,
-    -(e.clientY/window.innerHeight)*2+1
-  ), camera);
-  const overFloor    = hray.intersectObjects(floorMeshes).length > 0;
-  const overPainting = hray.intersectObjects(paintingClickables.map(p=>p.mesh)).length > 0;
-  canvasEl.style.cursor = (overFloor || overPainting) ? 'pointer' : 'grab';
+
+  // Hover state: decide cursor + floor circle + painting highlight from what's under the mouse.
+  const ray = rayFrom(e);
+  const paintHits = ray.intersectObjects(paintingClickables.map(p=>p.mesh));
+  const sculptHits = ray.intersectObjects(sculptureClickables);
+  const floorHits  = ray.intersectObjects(floorMeshes);
+
+  // Distance-sort so a wall in front of the floor wins over the floor behind it.
+  const paintD  = paintHits.length  ? paintHits[0].distance  : Infinity;
+  const sculptD = sculptHits.length ? sculptHits[0].distance : Infinity;
+  const floorD  = floorHits.length  ? floorHits[0].distance  : Infinity;
+
+  if(paintHits.length && paintD <= sculptD && paintD <= floorD){
+    // Over a painting → pointing finger + highlighted border, no floor circle
+    const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
+    setHighlight(pc ? pc.highlight : null);
+    floorCursor.visible = false;
+    canvasEl.style.cursor = 'pointer';
+  } else if(sculptHits.length && sculptD <= floorD){
+    // Over a sculpture → pointing finger, no floor circle
+    setHighlight(null);
+    floorCursor.visible = false;
+    canvasEl.style.cursor = 'pointer';
+  } else if(floorHits.length){
+    // Over the ground → pointing finger + circle marking where a click would walk you
+    setHighlight(null);
+    const pt = floorHits[0].point;
+    floorCursor.position.set(pt.x, 0.02, pt.z);
+    floorCursor.visible = true;
+    canvasEl.style.cursor = 'pointer';
+  } else {
+    // Over a wall / empty space → grab hand (drag to pan)
+    setHighlight(null);
+    floorCursor.visible = false;
+    canvasEl.style.cursor = 'grab';
+  }
 });
 window.addEventListener('mouseup', e => {
   if(!isLooking) return;
-  isLooking=false; canvasEl.classList.remove('looking');
+  isLooking=false;
   if(inspectOpen) return;
   // If the pointer barely moved, treat it as a click.
   const moved = Math.abs(e.clientX-downX) + Math.abs(e.clientY-downY);
   if(moved < 6){
-    const ray = new THREE.Raycaster();
-    const mouse = new THREE.Vector2(
-      (e.clientX/window.innerWidth)*2-1,
-      -(e.clientY/window.innerHeight)*2+1
-    );
-    ray.setFromCamera(mouse, camera);
+    const ray = rayFrom(e);
 
-    // 1. Painting canvas — navigate if far; clicking the canvas IS the inspect trigger
+    // 1. Painting canvas → inspect (only a click on the artwork opens the dialog)
     const paintHits = ray.intersectObjects(paintingClickables.map(p=>p.mesh));
-    if(paintHits.length > 0){
-      const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
-      if(pc){
-        const dist = camera.position.distanceTo(pc.vp.targetPos);
-        if(dist < 1.4) openInspect(pc.aid);  // close enough: read it
-        else startTravel(pc.vp);              // far away: walk to it first
-        return;
-      }
-    }
+    const sculptHits = ray.intersectObjects(sculptureClickables);
+    const floorHits  = ray.intersectObjects(floorMeshes);
+    const paintD  = paintHits.length  ? paintHits[0].distance  : Infinity;
+    const sculptD = sculptHits.length ? sculptHits[0].distance : Infinity;
+    const floorD  = floorHits.length  ? floorHits[0].distance  : Infinity;
 
-    // 2. Floor click → walk to spot; snap to painting viewpoint if clicked near one
-    const floorHits = ray.intersectObjects(floorMeshes);
-    if(floorHits.length > 0){
-      const pt = floorHits[0].point;
-      // Find the nearest painting viewpoint within 2 m of the clicked spot
-      let bestVP = null, bestDist = 2.0;
-      paintingViewpoints.forEach(vp => {
-        const d = Math.hypot(pt.x - vp.targetPos.x, pt.z - vp.targetPos.z);
-        if(d < bestDist){ bestDist = d; bestVP = vp; }
-      });
-      if(bestVP){
-        startTravel(bestVP);
-      } else {
-        startTravel({targetPos: new THREE.Vector3(pt.x, 1.72, pt.z),
-                     targetYaw: yaw, targetPitch: pitch});
-      }
+    if(paintHits.length && paintD <= sculptD && paintD <= floorD){
+      const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
+      if(pc) openInspect(pc.aid);
       return;
     }
-
-    // 3. Nearby artifact → inspect (sculptures, etc.)
-    if(nearArtifact) openInspect(nearArtifact);
+    // 2. Sculpture → inspect
+    if(sculptHits.length && sculptD <= floorD){
+      openInspect(sculptHits[0].object.userData.artifactId);
+      return;
+    }
+    // 3. Floor → walk to the exact clicked spot (where the circle was)
+    if(floorHits.length){
+      const pt = floorHits[0].point;
+      startTravel({targetPos: new THREE.Vector3(pt.x, 1.72, pt.z),
+                   targetYaw: yaw, targetPitch: pitch});
+      return;
+    }
   }
 });
 
@@ -846,20 +902,6 @@ function closeInspect(){
   document.getElementById('inspect').classList.remove('open');
 }
 document.getElementById('inspect-close').addEventListener('click', closeInspect);
-
-// ── PROXIMITY ──
-function checkProximity(){
-  let found=null, best=9999;
-  const cp = camera.position;
-  for(const obj of interactables){
-    const d = cp.distanceTo(obj.position);
-    if(d<3.2 && d<best){ best=d; found=obj.userData.artifactId; }
-  }
-  nearArtifact=found;
-  const prompt=document.getElementById('prompt');
-  if(found&&!inspectOpen) prompt.classList.add('show');
-  else prompt.classList.remove('show');
-}
 
 // ── MINIMAP ──
 const mapCtx = document.getElementById('mapcanvas').getContext('2d');
@@ -1047,7 +1089,6 @@ function animate(){
     }
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
-    checkProximity();
   }
   drawMinimap();
   renderer.render(scene,camera);
