@@ -11,23 +11,29 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
 /* hover tooltip ("Click to read") that follows the cursor over artwork */
-#hovertip{position:fixed;z-index:25;background:rgba(10,10,10,.8);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;letter-spacing:.08em;border:1px solid rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,-160%);white-space:nowrap}
+#hovertip{position:fixed;z-index:25;background:rgba(10,10,10,.82);color:#fff;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,-160%);white-space:nowrap}
 #hovertip.show{opacity:1}
 
-/* controls */
-#hints{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;opacity:.45;pointer-events:none}
-.hint{background:rgba(255,255,255,.08);color:#fff;font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.15);font-family:'Helvetica Neue',sans-serif;letter-spacing:.05em}
-
-/* ── MINIMAP ── */
-#minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(8,8,8,.72);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:10px;backdrop-filter:blur(6px)}
-#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.4);margin-bottom:8px}
-#mapcanvas{display:block}
-#minimap-legend{margin-top:8px;display:flex;flex-direction:column;gap:4px}
-.legend-row{display:flex;align-items:center;gap:6px;font-family:'Helvetica Neue',sans-serif;font-size:10px;color:rgba(255,255,255,.5);cursor:default;transition:color .2s}
-.legend-row.seen{color:rgba(255,255,255,.85)}
-.legend-dot{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);flex-shrink:0;transition:background .3s,border-color .3s}
-.legend-dot.seen{background:#c8a96e;border-color:#c8a96e}
-.legend-name{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ── MINIMAP ── (no text selection anywhere in it) */
+#minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(8,8,8,.8);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px 14px;backdrop-filter:blur(6px);user-select:none;-webkit-user-select:none}
+#minimap-header{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.88);font-weight:600}
+#minimap-toggle{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .2s;padding:0}
+#minimap-toggle:hover{background:rgba(255,255,255,.22)}
+#minimap-body{margin-top:10px}
+#minimap.min #minimap-body{display:none}
+#mapcanvas{display:block;border-radius:6px}
+#minimap-legend{display:flex;flex-direction:column;gap:5px;margin-top:12px;max-height:calc(100vh - 300px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+#minimap-legend::-webkit-scrollbar{width:3px}
+#minimap-legend::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:2px}
+.legend-group{font-family:'Helvetica Neue',sans-serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:6px}
+.legend-group:first-child{margin-top:2px}
+.legend-group.done{color:#6cd27a}
+.legend-row{display:flex;align-items:center;gap:8px;padding-left:4px;font-family:'Helvetica Neue',sans-serif;font-size:11.5px;color:rgba(255,255,255,.72);cursor:default;transition:color .2s}
+.legend-row.seen{color:#fff}
+.legend-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);flex-shrink:0;transition:background .25s,border-color .25s}
+.legend-dot.seen{background:#6cd27a;border-color:#6cd27a}
+.legend-name{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── INSPECT OVERLAY ── */
 #inspect{position:fixed;inset:0;z-index:40;display:flex;align-items:stretch;opacity:0;pointer-events:none;transition:opacity .45s}
@@ -63,17 +69,16 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 <body>
 <canvas id="c"></canvas>
 <div id="hovertip">Click to read</div>
-<div id="hints">
-  <span class="hint">WASD — Move</span>
-  <span class="hint">Drag — Pan</span>
-  <span class="hint">Click floor — Walk there</span>
-  <span class="hint">Click artwork — Read</span>
-</div>
 
 <div id="minimap">
-  <div id="minimap-title">Museum Map</div>
-  <canvas id="mapcanvas" width="160" height="160"></canvas>
-  <div id="minimap-legend"></div>
+  <div id="minimap-header">
+    <div id="minimap-title">Museum Map</div>
+    <button id="minimap-toggle" aria-label="Minimize map" title="Minimize map">▾</button>
+  </div>
+  <div id="minimap-body">
+    <canvas id="mapcanvas"></canvas>
+    <div id="minimap-legend"></div>
+  </div>
 </div>
 
 <div id="inspect">
@@ -797,7 +802,6 @@ Object.keys(CONFIG.rooms).forEach(buildRoom);
 // ── PLAYER ──
 camera.position.set(0, 1.72, RS*0.3);
 let yaw=0, pitch=0, inspectOpen=false;
-const keys2={};
 
 // ── FLOOR NAVIGATION CURSOR (Google-Maps style circle on the ground) ──
 // A ring + centre dot that snaps to whatever floor point the mouse is over, showing
@@ -884,11 +888,10 @@ let isLooking=false, downX=0, downY=0;
 // How fast the view swings while dragging to pan. Higher = more sensitive / faster pan.
 const PAN_SENSITIVITY = 0.0017;
 
+// Navigation is click-to-move + drag-to-pan only (Street-View style) — no keyboard movement.
 document.addEventListener('keydown', e => {
-  keys2[e.code]=true;
   if(e.code==='Escape' && inspectOpen) closeInspect();
 });
-document.addEventListener('keyup', e => keys2[e.code]=false);
 
 // Hover tooltip helpers
 const hovertip = document.getElementById('hovertip');
@@ -1050,19 +1053,41 @@ function closeInspect(){
 document.getElementById('inspect-close').addEventListener('click', closeInspect);
 
 // ── MINIMAP ──
-const mapCtx = document.getElementById('mapcanvas').getContext('2d');
-const MAP_SIZE = 160;
+// The canvas is sized to the actual room-grid shape (derived from CONFIG), so there's no
+// dead space, and rendered at high-DPI to stay crisp. Each room is a small box in the top of
+// its cell with its name printed *below* the box (outside it).
+const MAP_DPR  = Math.max(2, window.devicePixelRatio || 1);
+const SEEN_COLOR = '#6cd27a';                 // green = visited
 
-// Compute grid bounds
+// Grid bounds of the dynamically-solved layout
 let minGX=0,maxGX=0,minGZ=0,maxGZ=0;
 Object.values(roomPositions).forEach(([gx,gz])=>{
   minGX=Math.min(minGX,gx); maxGX=Math.max(maxGX,gx);
   minGZ=Math.min(minGZ,gz); maxGZ=Math.max(maxGZ,gz);
 });
 const gridW = maxGX-minGX+1, gridH = maxGZ-minGZ+1;
-const cellSize = Math.min((MAP_SIZE-20)/gridW, (MAP_SIZE-20)/gridH);
-const mapOffX = (MAP_SIZE - gridW*cellSize)/2;
-const mapOffZ = (MAP_SIZE - gridH*cellSize)/2;
+
+const cellSize = 50;                           // per-room cell size on the map
+const mapOffX = 12, mapOffZ = 12;              // padding around the grid
+const MAP_W = gridW*cellSize + mapOffX*2;
+const MAP_H = gridH*cellSize + mapOffZ*2;
+
+const mapEl = document.getElementById('mapcanvas');
+mapEl.width = MAP_W * MAP_DPR; mapEl.height = MAP_H * MAP_DPR;
+mapEl.style.width = MAP_W + 'px'; mapEl.style.height = MAP_H + 'px';
+const mapCtx = mapEl.getContext('2d');
+mapCtx.scale(MAP_DPR, MAP_DPR);                // draw in logical coords, render at DPR
+
+// Collapse / expand the minimap
+let mapMinimized = false;
+document.getElementById('minimap-toggle').addEventListener('click', () => {
+  mapMinimized = !mapMinimized;
+  const mm = document.getElementById('minimap');
+  const btn = document.getElementById('minimap-toggle');
+  mm.classList.toggle('min', mapMinimized);
+  btn.textContent = mapMinimized ? '▸' : '▾';
+  btn.title = btn.ariaLabel = mapMinimized ? 'Expand map' : 'Minimize map';
+});
 
 function roomToMap(gx,gz) {
   return [(gx-minGX)*cellSize + mapOffX + cellSize/2,
@@ -1077,101 +1102,97 @@ function getRoomArtifacts(rid) {
   return all;
 }
 
+// Numbered order of rooms (ties each map box to its legend group header)
+const ROOM_ORDER = Object.keys(CONFIG.rooms);
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
 function drawMinimap(){
-  const mc=mapCtx; mc.clearRect(0,0,MAP_SIZE,MAP_SIZE);
-  // Rooms
+  if(mapMinimized) return;
+  const mc=mapCtx; mc.clearRect(0,0,MAP_W,MAP_H);
+  // Rooms — clean boxes carrying just a number (the full name lives in the legend below).
   Object.entries(roomPositions).forEach(([rid,[gx,gz]])=>{
     const [mx,mz] = roomToMap(gx,gz);
-    const cs = cellSize-4;
+    const cs = cellSize-10;
     const roomArts = getRoomArtifacts(rid);
     const allSeen = roomArts.length > 0 && roomArts.every(a => visited.has(a));
-    mc.fillStyle = allSeen ? 'rgba(200,169,110,0.35)' : 'rgba(255,255,255,0.1)';
-    mc.strokeStyle = 'rgba(255,255,255,0.3)';
-    mc.lineWidth=1;
-    mc.fillRect(mx-cs/2, mz-cs/2, cs, cs);
-    mc.strokeRect(mx-cs/2, mz-cs/2, cs, cs);
-    // Doorway gaps
+    mc.fillStyle   = allSeen ? 'rgba(108,210,122,0.3)' : 'rgba(255,255,255,0.12)';
+    mc.strokeStyle = allSeen ? SEEN_COLOR : 'rgba(255,255,255,0.45)';
+    mc.lineWidth   = allSeen ? 1.5 : 1;
+    roundRect(mc, mx-cs/2, mz-cs/2, cs, cs, 5); mc.fill(); mc.stroke();
+    // Doorway gaps (carved out of the box edges)
     const room=CONFIG.rooms[rid];
     Object.keys(room.doors||{}).forEach(dir=>{
-      mc.fillStyle='rgba(0,0,0,0.7)';
-      const gw=cs*0.35, gt=4;
-      if(dir==='north') mc.clearRect(mx-gw/2, mz-cs/2-1, gw, gt+1);
-      if(dir==='south') mc.clearRect(mx-gw/2, mz+cs/2-2, gw, gt+1);
-      if(dir==='east')  mc.clearRect(mx+cs/2-2, mz-gw/2, gt+1, gw);
-      if(dir==='west')  mc.clearRect(mx-cs/2-1, mz-gw/2, gt+1, gw);
+      const gw=cs*0.4;
+      if(dir==='north') mc.clearRect(mx-gw/2, mz-cs/2-1, gw, 4);
+      if(dir==='south') mc.clearRect(mx-gw/2, mz+cs/2-3, gw, 4);
+      if(dir==='east')  mc.clearRect(mx+cs/2-3, mz-gw/2, 4, gw);
+      if(dir==='west')  mc.clearRect(mx-cs/2-1, mz-gw/2, 4, gw);
     });
-    // Wall artifacts — tick marks along the correct minimap wall edge
-    const edgeInset = 4;
-    const tickLen = 5;
-    ['north','south','east','west'].forEach(dir => {
-      const wids = (CONFIG.rooms[rid].wallArtifacts||{})[dir] || [];
-      if (!wids.length) return;
-      wids.forEach((aid, i) => {
-        const t = (i + 1) / (wids.length + 1);
-        let tx, tz, dx, dz;
-        if (dir==='north') { tx=mx-cs/2+t*cs; tz=mz-cs/2+edgeInset; dx=0; dz=tickLen; }
-        else if (dir==='south') { tx=mx-cs/2+t*cs; tz=mz+cs/2-edgeInset; dx=0; dz=-tickLen; }
-        else if (dir==='east')  { tx=mx+cs/2-edgeInset; tz=mz-cs/2+t*cs; dx=-tickLen; dz=0; }
-        else                    { tx=mx-cs/2+edgeInset; tz=mz-cs/2+t*cs; dx=tickLen; dz=0; }
-        mc.strokeStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.5)';
-        mc.lineWidth = 2;
-        mc.beginPath(); mc.moveTo(tx, tz); mc.lineTo(tx+dx, tz+dz); mc.stroke();
-        // dot cap
-        mc.beginPath(); mc.arc(tx, tz, 1.5, 0, Math.PI*2);
-        mc.fillStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.5)';
-        mc.fill();
-      });
-    });
-    // Floor artifacts — dots near room center
-    (CONFIG.rooms[rid].floorArtifacts||[]).forEach((aid, i, arr) => {
-      const offset = (i - (arr.length-1)/2) * (cs * 0.2);
-      mc.beginPath(); mc.arc(mx+offset, mz, 3.5, 0, Math.PI*2);
-      mc.fillStyle = visited.has(aid) ? '#c8a96e' : 'rgba(255,255,255,0.35)';
-      mc.fill();
-      mc.strokeStyle='rgba(255,255,255,0.3)'; mc.lineWidth=1; mc.stroke();
-    });
-    // Room name tiny
-    mc.fillStyle='rgba(255,255,255,0.3)';
-    mc.font='6px Helvetica Neue, sans-serif';
-    mc.textAlign='center';
-    mc.fillText(CONFIG.rooms[rid].name.slice(0,12), mx, mz+cs/2+8);
+    // Room number (matches the legend group header)
+    mc.fillStyle = allSeen ? SEEN_COLOR : 'rgba(255,255,255,0.82)';
+    mc.font='700 14px Helvetica Neue, sans-serif';
+    mc.textAlign='center'; mc.textBaseline='middle';
+    mc.fillText(String(ROOM_ORDER.indexOf(rid)+1), mx, mz+0.5);
   });
-  // Player arrow
+  mc.textBaseline='alphabetic';
+  // Player + flashlight cone (a faint beam fanning out in the direction you're looking)
   const wp = camera.position;
   const pmx = (wp.x/RS - minGX)*cellSize + mapOffX + cellSize/2;
   const pmz = (wp.z/RS - minGZ)*cellSize + mapOffZ + cellSize/2;
-  // Forward on canvas: world fwd = (-sin(yaw), 0, -cos(yaw))
-  // map x = world x, map y = world z → canvas fwd = (-sin(yaw), -cos(yaw))
+  // Forward on canvas: world fwd = (-sin(yaw), 0, -cos(yaw)) → canvas (-sin(yaw), -cos(yaw))
   const adx = -Math.sin(yaw), adz = -Math.cos(yaw);
-  const arrowLen = 10, arrowSide = 5;
-  const tipX = pmx + adx*arrowLen, tipZ = pmz + adz*arrowLen;
-  const baseX = pmx - adx*4,  baseZ = pmz - adz*4;
-  // perpendicular
-  const px2 = -adz, pz2 = adx;
+  const ang = Math.atan2(adz, adx);
+  const coneR = cellSize*0.72, coneHalf = Math.PI/5;   // beam reach + spread
+  const grad = mc.createRadialGradient(pmx, pmz, 1, pmx, pmz, coneR);
+  grad.addColorStop(0, 'rgba(255,241,196,0.5)');       // bright at the lens, fades out
+  grad.addColorStop(1, 'rgba(255,241,196,0)');
   mc.beginPath();
-  mc.moveTo(tipX, tipZ);
-  mc.lineTo(baseX + px2*arrowSide, baseZ + pz2*arrowSide);
-  mc.lineTo(baseX - px2*arrowSide, baseZ - pz2*arrowSide);
+  mc.moveTo(pmx, pmz);
+  mc.arc(pmx, pmz, coneR, ang-coneHalf, ang+coneHalf);
   mc.closePath();
-  mc.fillStyle='#FFD700'; mc.fill();
-  mc.strokeStyle='rgba(0,0,0,0.5)'; mc.lineWidth=0.8; mc.stroke();
+  mc.fillStyle = grad; mc.fill();
+  // player position dot (the "flashlight")
+  mc.beginPath(); mc.arc(pmx, pmz, 3.4, 0, Math.PI*2);
+  mc.fillStyle = '#fff'; mc.fill();
+  mc.strokeStyle = 'rgba(0,0,0,0.45)'; mc.lineWidth = 1; mc.stroke();
 }
 
-// ── LEGEND ──
+// ── LEGEND ── grouped by room so visitors can see which rooms they've completed
 function buildLegend(){
   const el=document.getElementById('minimap-legend');
   el.innerHTML='';
-  Object.entries(CONFIG.artifacts).forEach(([aid,art])=>{
-    const row=document.createElement('div');
-    row.className='legend-row'+(visited.has(aid)?' seen':'');
-    const dot=document.createElement('div');
-    dot.className='legend-dot'+(visited.has(aid)?' seen':'');
-    const name=document.createElement('div');
-    name.className='legend-name';
-    name.textContent=art.title||aid;
-    name.title=art.title||aid;
-    row.appendChild(dot); row.appendChild(name);
-    el.appendChild(row);
+  ROOM_ORDER.forEach((rid, ri)=>{
+    const room=CONFIG.rooms[rid];
+    const arts=getRoomArtifacts(rid);
+    if(!arts.length) return;
+    const done=arts.every(a=>visited.has(a));
+    // Room header: number (matches the map box) + name, turns green + ✓ when fully seen
+    const head=document.createElement('div');
+    head.className='legend-group'+(done?' done':'');
+    head.textContent=`${ri+1} · ${room.name}`+(done?'  ✓':'');
+    el.appendChild(head);
+    arts.forEach(aid=>{
+      const art=CONFIG.artifacts[aid]; if(!art) return;
+      const seen=visited.has(aid);
+      const row=document.createElement('div');
+      row.className='legend-row'+(seen?' seen':'');
+      const dot=document.createElement('div');
+      dot.className='legend-dot'+(seen?' seen':'');  // fills green once viewed
+      const name=document.createElement('div');
+      name.className='legend-name';
+      name.textContent=art.title||aid;
+      name.title=art.title||aid;
+      row.appendChild(dot); row.appendChild(name);
+      el.appendChild(row);
+    });
   });
 }
 buildLegend();
@@ -1219,19 +1240,6 @@ function animate(){
       yaw   = lerpAngle(travel.fromYaw, travel.toYaw, s);
       pitch = travel.fromPitch + (travel.toPitch - travel.fromPitch) * s;
       if(t >= 1){ const cb = travel.onArrive; travel = null; if(cb) cb(); }
-    } else {
-      const spd=5.5;
-      const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-      const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-      const move=new THREE.Vector3();
-      if(keys2['KeyW']||keys2['ArrowUp'])    move.add(fwd.clone().multiplyScalar(spd*delta));
-      if(keys2['KeyS']||keys2['ArrowDown'])  move.sub(fwd.clone().multiplyScalar(spd*delta));
-      if(keys2['KeyA']||keys2['ArrowLeft'])  move.sub(rgt.clone().multiplyScalar(spd*delta));
-      if(keys2['KeyD']||keys2['ArrowRight']) move.add(rgt.clone().multiplyScalar(spd*delta));
-      const nx=camera.position.x+move.x, nz=camera.position.z+move.z;
-      if(!isBlocked(nx,camera.position.y,camera.position.z)) camera.position.x=nx;
-      if(!isBlocked(camera.position.x,camera.position.y,nz)) camera.position.z=nz;
-      camera.position.y=1.72;
     }
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
