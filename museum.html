@@ -6,7 +6,7 @@
 <title>Removing the Barriers — Museum</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;overflow:hidden;font-family:'Georgia',serif}
+body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:none;-webkit-user-select:none;-moz-user-select:none}
 /* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
@@ -1136,6 +1136,30 @@ function drawMinimap(){
       if(dir==='east')  mc.clearRect(mx+cs/2-3, mz-gw/2, 4, gw);
       if(dir==='west')  mc.clearRect(mx-cs/2-1, mz-gw/2, 4, gw);
     });
+    // Painting markers — small tabs sitting on the inside of the wall they hang on
+    // (green once viewed). Position along the edge mirrors their spacing in the room.
+    const inset=3.5, tabLen=Math.max(5, cs*0.18), tabW=3;
+    ['north','south','east','west'].forEach(dir=>{
+      const wids=(room.wallArtifacts||{})[dir]||[];
+      wids.forEach((aid,i)=>{
+        const t=(i+1)/(wids.length+1);
+        mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.7)';
+        let tx,ty,w,h;
+        if(dir==='north'){ tx=mx-cs/2+t*cs-tabLen/2; ty=mz-cs/2+inset;       w=tabLen; h=tabW; }
+        else if(dir==='south'){ tx=mx-cs/2+t*cs-tabLen/2; ty=mz+cs/2-inset-tabW; w=tabLen; h=tabW; }
+        else if(dir==='east'){ tx=mx+cs/2-inset-tabW; ty=mz-cs/2+t*cs-tabLen/2; w=tabW; h=tabLen; }
+        else { tx=mx-cs/2+inset; ty=mz-cs/2+t*cs-tabLen/2; w=tabW; h=tabLen; }
+        roundRect(mc, tx,ty,w,h,1.5); mc.fill();
+      });
+    });
+    // Sculpture markers — little dots tucked into the bottom-left corner so they don't
+    // collide with the centred room number or the wall tabs.
+    (room.floorArtifacts||[]).forEach((aid,i)=>{
+      mc.beginPath();
+      mc.arc(mx-cs/2+6+i*6, mz+cs/2-6, 2.2, 0, Math.PI*2);
+      mc.fillStyle = visited.has(aid) ? SEEN_COLOR : 'rgba(255,255,255,0.6)';
+      mc.fill();
+    });
     // Room number (matches the legend group header)
     mc.fillStyle = allSeen ? SEEN_COLOR : 'rgba(255,255,255,0.82)';
     mc.font='700 14px Helvetica Neue, sans-serif';
@@ -1177,7 +1201,7 @@ function buildLegend(){
     // Room header: number (matches the map box) + name, turns green + ✓ when fully seen
     const head=document.createElement('div');
     head.className='legend-group'+(done?' done':'');
-    head.textContent=`${ri+1} · ${room.name}`+(done?'  ✓':'');
+    head.textContent=`${ri+1} · ${room.name}`;
     el.appendChild(head);
     arts.forEach(aid=>{
       const art=CONFIG.artifacts[aid]; if(!art) return;
