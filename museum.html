@@ -73,7 +73,8 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 <div id="hints">
   <span class="hint">WASD — Move</span>
   <span class="hint">Drag — Look</span>
-  <span class="hint">Click — Inspect</span>
+  <span class="hint">Click dot — Go to painting</span>
+  <span class="hint">Click art — Inspect</span>
 </div>
 
 <div id="minimap">
@@ -629,6 +630,51 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     trigger.userData = {artifactId: aid};
     scene.add(trigger);
     interactables.push(trigger);
+
+    // ── FLOOR NAV DOT ──
+    const wallInset = 1.65;
+    let dotX=px, dotZ=pz, dotYaw=0;
+    if(side==='north'){ dotZ=cz-HS+wallInset; dotYaw=0; }
+    if(side==='south'){ dotZ=cz+HS-wallInset; dotYaw=Math.PI; }
+    if(side==='east') { dotX=cx+HS-wallInset; dotYaw=-Math.PI/2; }
+    if(side==='west') { dotX=cx-HS+wallInset; dotYaw=Math.PI/2; }
+
+    const dotG = new THREE.Group();
+    dotG.position.set(dotX, 0.013, dotZ);
+
+    const mkDisc = (r,op) => {
+      const m = new THREE.Mesh(
+        new THREE.CircleGeometry(r,32),
+        new THREE.MeshBasicMaterial({color:0xc8a96e,transparent:true,opacity:op,depthWrite:false})
+      );
+      m.rotation.x=-Math.PI/2; dotG.add(m); return m;
+    };
+    const mkRing = (r0,r1,op) => {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(r0,r1,32),
+        new THREE.MeshBasicMaterial({color:0xc8a96e,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false})
+      );
+      m.rotation.x=-Math.PI/2; dotG.add(m); return m;
+    };
+
+    const disc  = mkDisc(0.06, 0.95);
+    const ring1 = mkRing(0.10, 0.16, 0.65);
+    const ring2 = mkRing(0.21, 0.30, 0.22);
+
+    // Invisible hit zone — larger, easy to click
+    const hitM = new THREE.Mesh(
+      new THREE.CircleGeometry(0.42,16),
+      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide})
+    );
+    hitM.rotation.x=-Math.PI/2; dotG.add(hitM);
+
+    scene.add(dotG);
+    navDots.push({
+      group:dotG, hitMesh:hitM, disc, ring1, ring2,
+      targetPos: new THREE.Vector3(dotX, 1.72, dotZ),
+      targetYaw: dotYaw,
+      pulsePhase: Math.random()*Math.PI*2
+    });
   });
 }
 
@@ -676,6 +722,21 @@ function placeSculptures(ids, cx, cz, HS) {
 }
 
 const sculptures = [];
+const navDots = []; // {group, hitMesh, disc, ring1, ring2, targetPos, targetYaw, pulsePhase}
+let travel = null;  // {fromPos, toPos, fromYaw, toYaw, fromPitch, elapsed, duration}
+
+function smoothstep(t){ return t*t*(3-2*t); }
+function lerpAngle(a,b,t){
+  let d=b-a;
+  while(d>Math.PI) d-=Math.PI*2;
+  while(d<-Math.PI) d+=Math.PI*2;
+  return a+d*t;
+}
+function startTravel(nd){
+  if(inspectOpen) return;
+  travel={fromPos:camera.position.clone(), toPos:nd.targetPos.clone(),
+          fromYaw:yaw, toYaw:nd.targetYaw, fromPitch:pitch, elapsed:0, duration:1.4};
+}
 
 // Ambient kept LOW — this is the key to contrast. High ambient flattens everything into
 // one washed-out beige; low ambient lets walls shade and the spotlights pool, so you can
@@ -730,9 +791,24 @@ window.addEventListener('mouseup', e => {
   if(!isLooking) return;
   isLooking=false; canvasEl.classList.remove('looking');
   if(inspectOpen) return;
-  // If the pointer barely moved, treat it as a click → inspect the nearby artifact.
+  // If the pointer barely moved, treat it as a click.
   const moved = Math.abs(e.clientX-downX) + Math.abs(e.clientY-downY);
-  if(moved < 6 && nearArtifact) openInspect(nearArtifact);
+  if(moved < 6){
+    // Check nav dots first via raycasting
+    const ray = new THREE.Raycaster();
+    const mouse = new THREE.Vector2(
+      (e.clientX/window.innerWidth)*2-1,
+      -(e.clientY/window.innerHeight)*2+1
+    );
+    ray.setFromCamera(mouse, camera);
+    const dotHits = ray.intersectObjects(navDots.map(d=>d.hitMesh));
+    if(dotHits.length > 0){
+      const nd = navDots.find(d=>d.hitMesh===dotHits[0].object);
+      if(nd) startTravel(nd);
+    } else if(nearArtifact){
+      openInspect(nearArtifact);
+    }
+  }
 });
 
 // ── INSPECT ──
@@ -931,21 +1007,45 @@ function animate(){
   sculptures.forEach(s=>{ s.rotation.y += 0.004; });
 
   if(!inspectOpen){
+    if(travel){
+      travel.elapsed += delta;
+      const t = Math.min(travel.elapsed / travel.duration, 1);
+      const s = smoothstep(t);
+      camera.position.lerpVectors(travel.fromPos, travel.toPos, s);
+      camera.position.y = 1.72;
+      yaw   = lerpAngle(travel.fromYaw, travel.toYaw, s);
+      pitch = travel.fromPitch * (1 - s);
+      if(t >= 1) travel = null;
+    } else {
+      const spd=5.5;
+      const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+      const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+      const move=new THREE.Vector3();
+      if(keys2['KeyW']||keys2['ArrowUp'])    move.add(fwd.clone().multiplyScalar(spd*delta));
+      if(keys2['KeyS']||keys2['ArrowDown'])  move.sub(fwd.clone().multiplyScalar(spd*delta));
+      if(keys2['KeyA']||keys2['ArrowLeft'])  move.sub(rgt.clone().multiplyScalar(spd*delta));
+      if(keys2['KeyD']||keys2['ArrowRight']) move.add(rgt.clone().multiplyScalar(spd*delta));
+      const nx=camera.position.x+move.x, nz=camera.position.z+move.z;
+      if(!isBlocked(nx,camera.position.y,camera.position.z)) camera.position.x=nx;
+      if(!isBlocked(camera.position.x,camera.position.y,nz)) camera.position.z=nz;
+      camera.position.y=1.72;
+    }
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
-    const spd=5.5;
-    const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-    const rgt=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-    const move=new THREE.Vector3();
-    if(keys2['KeyW']||keys2['ArrowUp'])    move.add(fwd.clone().multiplyScalar(spd*delta));
-    if(keys2['KeyS']||keys2['ArrowDown'])  move.sub(fwd.clone().multiplyScalar(spd*delta));
-    if(keys2['KeyA']||keys2['ArrowLeft'])  move.sub(rgt.clone().multiplyScalar(spd*delta));
-    if(keys2['KeyD']||keys2['ArrowRight']) move.add(rgt.clone().multiplyScalar(spd*delta));
-    const nx=camera.position.x+move.x, nz=camera.position.z+move.z;
-    if(!isBlocked(nx,camera.position.y,camera.position.z)) camera.position.x=nx;
-    if(!isBlocked(camera.position.x,camera.position.y,nz)) camera.position.z=nz;
-    camera.position.y=1.72;
     checkProximity();
+
+    // Pulse nav dots
+    if(started){
+      const et = clock.getElapsedTime();
+      navDots.forEach(nd => {
+        const s = Math.sin(et*1.7 + nd.pulsePhase);
+        nd.disc.material.opacity  = 0.82 + s*0.13;
+        nd.ring1.material.opacity = 0.48 + s*0.17;
+        nd.ring2.material.opacity = 0.12 + s*0.10;
+        const sc = 1.0 + s*0.07;
+        nd.ring2.scale.setScalar(sc);
+      });
+    }
   }
   drawMinimap();
   renderer.render(scene,camera);
