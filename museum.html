@@ -73,7 +73,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 <div id="hints">
   <span class="hint">WASD — Move</span>
   <span class="hint">Drag — Look</span>
-  <span class="hint">Click dot — Go to painting</span>
+  <span class="hint">Click floor — Walk there</span>
   <span class="hint">Click art — Inspect</span>
 </div>
 
@@ -474,6 +474,7 @@ function buildRoom(rid) {
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(RS, RS), floorMat);
   fl.rotation.x = -Math.PI/2; fl.position.set(cx, 0, cz);
   fl.receiveShadow = true; scene.add(fl);
+  floorMeshes.push(fl);
 
   // Ceiling
   addBox(RS, 0.18, RS, ceilMat, cx, WH+0.09, cz);
@@ -631,56 +632,20 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     scene.add(trigger);
     interactables.push(trigger);
 
-    // ── FLOOR NAV DOT ──
-    // 2.5 m from wall gives a comfortable full-painting view at 72° vFOV
+    // ── PAINTING VIEWPOINT (no floor dot — floor click navigates here instead) ──
     const wallInset = 2.5;
-    let dotX=px, dotZ=pz, dotYaw=0;
-    if(side==='north'){ dotZ=cz-HS+wallInset; dotYaw=0; }
-    if(side==='south'){ dotZ=cz+HS-wallInset; dotYaw=Math.PI; }
-    if(side==='east') { dotX=cx+HS-wallInset; dotYaw=-Math.PI/2; }
-    if(side==='west') { dotX=cx-HS+wallInset; dotYaw=Math.PI/2; }
-
-    // Tilt up to center the painting — painting center is paintY, eye is 1.72
-    const dotTargetPitch = -Math.atan2(paintY - 1.72, wallInset);
-
-    const dotG = new THREE.Group();
-    dotG.position.set(dotX, 0.013, dotZ);
-
-    const mkDisc = (r,op) => {
-      const m = new THREE.Mesh(
-        new THREE.CircleGeometry(r,32),
-        new THREE.MeshBasicMaterial({color:0xc8a96e,transparent:true,opacity:op,depthWrite:false})
-      );
-      m.rotation.x=-Math.PI/2; dotG.add(m); return m;
+    let vpX=px, vpZ=pz, vpYaw=0;
+    if(side==='north'){ vpZ=cz-HS+wallInset; vpYaw=0; }
+    if(side==='south'){ vpZ=cz+HS-wallInset; vpYaw=Math.PI; }
+    if(side==='east') { vpX=cx+HS-wallInset; vpYaw=-Math.PI/2; }
+    if(side==='west') { vpX=cx-HS+wallInset; vpYaw=Math.PI/2; }
+    const vp = {
+      targetPos:  new THREE.Vector3(vpX, 1.72, vpZ),
+      targetYaw:  vpYaw,
+      targetPitch: -Math.atan2(paintY - 1.72, wallInset)
     };
-    const mkRing = (r0,r1,op) => {
-      const m = new THREE.Mesh(
-        new THREE.RingGeometry(r0,r1,32),
-        new THREE.MeshBasicMaterial({color:0xc8a96e,transparent:true,opacity:op,side:THREE.DoubleSide,depthWrite:false})
-      );
-      m.rotation.x=-Math.PI/2; dotG.add(m); return m;
-    };
-
-    const disc  = mkDisc(0.10, 1.0);
-    const ring1 = mkRing(0.15, 0.24, 0.85);
-    const ring2 = mkRing(0.30, 0.44, 0.50);
-
-    // Invisible hit zone
-    const hitM = new THREE.Mesh(
-      new THREE.CircleGeometry(0.55,16),
-      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide})
-    );
-    hitM.rotation.x=-Math.PI/2; dotG.add(hitM);
-
-    scene.add(dotG);
-    navDots.push({
-      group:dotG, hitMesh:hitM, disc, ring1, ring2,
-      targetPos: new THREE.Vector3(dotX, 1.72, dotZ),
-      targetYaw: dotYaw, targetPitch: dotTargetPitch,
-      pulsePhase: Math.random()*Math.PI*2
-    });
-    // Register canvas mesh so clicking the painting also navigates
-    paintingClickables.push({mesh: canvasMesh, aid, nd: navDots[navDots.length-1]});
+    paintingViewpoints.push(vp);
+    paintingClickables.push({mesh: canvasMesh, aid, vp});
   });
 }
 
@@ -728,8 +693,9 @@ function placeSculptures(ids, cx, cz, HS) {
 }
 
 const sculptures = [];
-const navDots = []; // {group, hitMesh, disc, ring1, ring2, targetPos, targetYaw, targetPitch, pulsePhase}
-const paintingClickables = []; // {mesh, aid, nd}
+const paintingViewpoints = []; // {targetPos, targetYaw, targetPitch}
+const paintingClickables = []; // {mesh, aid, vp}
+const floorMeshes = [];
 let travel = null;  // {fromPos, toPos, fromYaw, toYaw, fromPitch, toPitch, elapsed, duration}
 
 function smoothstep(t){ return t*t*(3-2*t); }
@@ -739,11 +705,13 @@ function lerpAngle(a,b,t){
   while(d<-Math.PI) d+=Math.PI*2;
   return a+d*t;
 }
-function startTravel(nd){
+function startTravel(vp){
   if(inspectOpen) return;
-  travel={fromPos:camera.position.clone(), toPos:nd.targetPos.clone(),
-          fromYaw:yaw, toYaw:nd.targetYaw, fromPitch:pitch, toPitch:nd.targetPitch,
-          elapsed:0, duration:1.4};
+  const dist = camera.position.distanceTo(vp.targetPos);
+  const duration = Math.min(Math.max(dist * 0.30, 0.4), 2.2);
+  travel={fromPos:camera.position.clone(), toPos:vp.targetPos.clone(),
+          fromYaw:yaw, toYaw:vp.targetYaw, fromPitch:pitch, toPitch:vp.targetPitch,
+          elapsed:0, duration};
 }
 
 // Ambient kept LOW — this is the key to contrast. High ambient flattens everything into
@@ -809,26 +777,37 @@ window.addEventListener('mouseup', e => {
     );
     ray.setFromCamera(mouse, camera);
 
-    // 1. Nav dots → travel
-    const dotHits = ray.intersectObjects(navDots.map(d=>d.hitMesh));
-    if(dotHits.length > 0){
-      const nd = navDots.find(d=>d.hitMesh===dotHits[0].object);
-      if(nd){ startTravel(nd); return; }
-    }
-
-    // 2. Painting canvas → navigate if far, inspect if already there
+    // 1. Painting canvas → navigate if far, inspect if already at viewpoint
     const paintHits = ray.intersectObjects(paintingClickables.map(p=>p.mesh));
     if(paintHits.length > 0){
       const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
       if(pc){
-        const dist = camera.position.distanceTo(pc.nd.targetPos);
-        if(dist < 1.2) openInspect(pc.aid);
-        else startTravel(pc.nd);
+        if(camera.position.distanceTo(pc.vp.targetPos) < 1.2) openInspect(pc.aid);
+        else startTravel(pc.vp);
         return;
       }
     }
 
-    // 3. Nearby artifact → inspect
+    // 2. Floor click → walk to spot; snap to painting viewpoint if clicked near one
+    const floorHits = ray.intersectObjects(floorMeshes);
+    if(floorHits.length > 0){
+      const pt = floorHits[0].point;
+      // Find the nearest painting viewpoint within 2 m of the clicked spot
+      let bestVP = null, bestDist = 2.0;
+      paintingViewpoints.forEach(vp => {
+        const d = Math.hypot(pt.x - vp.targetPos.x, pt.z - vp.targetPos.z);
+        if(d < bestDist){ bestDist = d; bestVP = vp; }
+      });
+      if(bestVP){
+        startTravel(bestVP);
+      } else {
+        startTravel({targetPos: new THREE.Vector3(pt.x, 1.72, pt.z),
+                     targetYaw: yaw, targetPitch: pitch});
+      }
+      return;
+    }
+
+    // 3. Nearby artifact → inspect (sculptures, etc.)
     if(nearArtifact) openInspect(nearArtifact);
   }
 });
@@ -1055,19 +1034,6 @@ function animate(){
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
     checkProximity();
-
-    // Pulse nav dots
-    if(started){
-      const et = clock.getElapsedTime();
-      navDots.forEach(nd => {
-        const s = Math.sin(et*1.7 + nd.pulsePhase);
-        nd.disc.material.opacity  = 1.0;
-        nd.ring1.material.opacity = 0.70 + s*0.20;
-        nd.ring2.material.opacity = 0.32 + s*0.22;
-        const sc = 1.0 + s*0.07;
-        nd.ring2.scale.setScalar(sc);
-      });
-    }
   }
   drawMinimap();
   renderer.render(scene,camera);
