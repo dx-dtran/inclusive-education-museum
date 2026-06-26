@@ -279,11 +279,18 @@ const CONFIG = {
 
 // ── THREE SETUP ──
 const renderer = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
-// Full resolution (capped at 2x) now that we want maximum visual quality.
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Cap pixel ratio at 1.5 instead of 2. On a Retina display 2x means shading 4x the pixels
+// every frame (the single biggest GPU/heat cost with PBR + env map + fog); 1.5 keeps it
+// looking crisp while cutting fragment work to ~56%. Lower to 1 for very old machines.
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// The scene geometry never moves, so the shadow maps only need to be computed ONCE. Freezing
+// them (autoUpdate=false) stops the renderer re-rendering every light's shadow map every
+// frame — a huge saving with 4 shadow-casting spotlights. We flip needsUpdate on once, after
+// all geometry is built, just before the loop starts.
+renderer.shadowMap.autoUpdate = false;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.62;
@@ -552,7 +559,10 @@ function buildRoom(rid) {
   const spot = new THREE.SpotLight(0xfff3da, 3.3, 26, Math.PI/3.0, 0.5, 1.4);
   spot.position.set(cx - RS*0.28, WH-0.05, cz - RS*0.28);
   spot.castShadow = true;
-  spot.shadow.mapSize.width = 2048; spot.shadow.mapSize.height = 2048;
+  // 1024 is plenty for these soft contact shadows and uses a quarter of the GPU memory /
+  // fill of 2048 per light (×4 lights). Combined with the frozen shadow maps above this is
+  // where most of the heat went.
+  spot.shadow.mapSize.width = 1024; spot.shadow.mapSize.height = 1024;
   spot.shadow.bias = -0.0006;
   spot.shadow.camera.near = 0.4; spot.shadow.camera.far = RS*1.6;
   spot.shadow.radius = 3;                 // soft contact edge while staying defined
@@ -801,6 +811,10 @@ fill.position.set(10,15,10); scene.add(fill);
 // Build all rooms
 Object.keys(CONFIG.rooms).forEach(buildRoom);
 
+// Now that every wall, plinth and light exists, render the shadow maps exactly once. After
+// this single pass the frozen shadow maps (autoUpdate=false above) are reused every frame.
+renderer.shadowMap.needsUpdate = true;
+
 // ── PLAYER ──
 camera.position.set(0, 1.72, RS*0.3);
 let yaw=0, pitch=0, inspectOpen=false;
@@ -1047,6 +1061,7 @@ function openInspect(aid) {
   else { img.classList.add('hidden'); document.getElementById('inspect-img-caption').textContent=''; }
   document.getElementById('inspect').classList.add('open');
   buildLegend();
+  mapDirty = true;   // newly-visited artifact turns green on the minimap
 }
 function closeInspect(){
   inspectOpen=false;
@@ -1251,13 +1266,30 @@ function isBlocked(nx,ny,nz){
 const clock = new THREE.Clock();
 let started=false;
 
-function animate(){
+// Adaptive framerate: render at FULL speed (every animation frame, ~60fps) while the view is
+// actually moving — dragging to pan or auto-walking to a painting — so panning is buttery
+// smooth. When idle (standing still, sculptures slowly turning) we fall back to a low cap to
+// keep the machine cool. Short bursts of 60fps are cheap now that shadows are frozen and the
+// pixel count is down; it's the sustained idle load that matters.
+const IDLE_INTERVAL = 1000/30;
+let lastFrameTime = 0;
+// Skip the per-frame minimap repaint (full canvas clear + radial gradient rebuild) unless the
+// camera actually moved or a room was just visited.
+let lastMapX=NaN, lastMapZ=NaN, lastMapYaw=NaN, mapDirty=true;
+
+function animate(now){
   requestAnimationFrame(animate);
+  // While dragging to pan (isLooking) or auto-walking (travel) → render every frame for
+  // smooth 60fps. Otherwise throttle to the idle cap.
+  const interactive = isLooking || travel;
+  if(!interactive && now - lastFrameTime < IDLE_INTERVAL) return;
+  lastFrameTime = now;
+
   if(!started){ renderer.render(scene,camera); return; }
   const delta=Math.min(clock.getDelta(),0.05);
 
-  // Rotate sculptures
-  sculptures.forEach(s=>{ s.rotation.y += 0.004; });
+  // Rotate sculptures (frame-rate independent so the spin speed is the same at any fps)
+  sculptures.forEach(s=>{ s.rotation.y += delta*0.24; });
 
   if(!inspectOpen){
     if(travel){
@@ -1273,7 +1305,12 @@ function animate(){
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
   }
-  drawMinimap();
+  // Repaint the minimap only when the view changed or a room was just visited.
+  if(mapDirty || camera.position.x!==lastMapX || camera.position.z!==lastMapZ || yaw!==lastMapYaw){
+    drawMinimap();
+    lastMapX=camera.position.x; lastMapZ=camera.position.z; lastMapYaw=yaw;
+    mapDirty=false;
+  }
   renderer.render(scene,camera);
 }
 
