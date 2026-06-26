@@ -69,12 +69,12 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 <body>
 <canvas id="c"></canvas>
 <div id="xhair"></div>
-<div id="prompt">Click to inspect</div>
+<div id="prompt">Click artwork to read</div>
 <div id="hints">
   <span class="hint">WASD — Move</span>
   <span class="hint">Drag — Look</span>
   <span class="hint">Click floor — Walk there</span>
-  <span class="hint">Click art — Inspect</span>
+  <span class="hint">Click artwork — Read</span>
 </div>
 
 <div id="minimap">
@@ -755,13 +755,26 @@ canvasEl.addEventListener('mousedown', e => {
   canvasEl.classList.add('looking');
 });
 window.addEventListener('mousemove', e => {
-  if(!isLooking || inspectOpen) return;
-  // "Grab the world" model (like Street View): the scene follows your cursor, so dragging
-  // right pans the view right and dragging down tilts it up. This matches the grab cursor,
-  // unlike FPS look (which would move the world opposite to the drag).
-  yaw   += e.movementX*0.0013;
-  pitch += e.movementY*0.0013;
-  pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+  if(inspectOpen) return;
+  if(isLooking){
+    // "Grab the world" model (like Street View): the scene follows your cursor, so dragging
+    // right pans the view right and dragging down tilts it up. This matches the grab cursor,
+    // unlike FPS look (which would move the world opposite to the drag).
+    yaw   += e.movementX*0.0013;
+    pitch += e.movementY*0.0013;
+    pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
+    return;
+  }
+  if(!started) return;
+  // Cursor hint: pointer over clickable surfaces, grab elsewhere
+  const hray = new THREE.Raycaster();
+  hray.setFromCamera(new THREE.Vector2(
+    (e.clientX/window.innerWidth)*2-1,
+    -(e.clientY/window.innerHeight)*2+1
+  ), camera);
+  const overFloor    = hray.intersectObjects(floorMeshes).length > 0;
+  const overPainting = hray.intersectObjects(paintingClickables.map(p=>p.mesh)).length > 0;
+  canvasEl.style.cursor = (overFloor || overPainting) ? 'pointer' : 'grab';
 });
 window.addEventListener('mouseup', e => {
   if(!isLooking) return;
@@ -777,13 +790,14 @@ window.addEventListener('mouseup', e => {
     );
     ray.setFromCamera(mouse, camera);
 
-    // 1. Painting canvas → navigate if far, inspect if already at viewpoint
+    // 1. Painting canvas — navigate if far; clicking the canvas IS the inspect trigger
     const paintHits = ray.intersectObjects(paintingClickables.map(p=>p.mesh));
     if(paintHits.length > 0){
       const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
       if(pc){
-        if(camera.position.distanceTo(pc.vp.targetPos) < 1.2) openInspect(pc.aid);
-        else startTravel(pc.vp);
+        const dist = camera.position.distanceTo(pc.vp.targetPos);
+        if(dist < 1.4) openInspect(pc.aid);  // close enough: read it
+        else startTravel(pc.vp);              // far away: walk to it first
         return;
       }
     }
