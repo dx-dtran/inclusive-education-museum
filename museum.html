@@ -10,6 +10,10 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 /* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
+/* hover tooltip ("Click to view") that follows the cursor over artwork */
+#hovertip{position:fixed;z-index:25;background:rgba(10,10,10,.8);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;letter-spacing:.08em;border:1px solid rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,-160%);white-space:nowrap}
+#hovertip.show{opacity:1}
+
 /* controls */
 #hints{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:8px;opacity:.45;pointer-events:none}
 .hint{background:rgba(255,255,255,.08);color:#fff;font-size:10px;padding:4px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.15);font-family:'Helvetica Neue',sans-serif;letter-spacing:.05em}
@@ -58,6 +62,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="hovertip">Click to view</div>
 <div id="hints">
   <span class="hint">WASD — Move</span>
   <span class="hint">Drag — Pan</span>
@@ -630,8 +635,10 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     scene.add(trigger);
     interactables.push(trigger);
 
-    // ── PAINTING VIEWPOINT (no floor dot — floor click navigates here instead) ──
-    const wallInset = 2.5;
+    // ── PAINTING VIEWPOINT (where auto-navigation parks you to view the painting) ──
+    // How far back from the wall you stand. Larger = you view the painting from further
+    // away so the whole frame is comfortably in shot (not cropped/right up against it).
+    const wallInset = 3.7;
     let vpX=px, vpZ=pz, vpYaw=0;
     if(side==='north'){ vpZ=cz-HS+wallInset; vpYaw=0; }
     if(side==='south'){ vpZ=cz+HS-wallInset; vpYaw=Math.PI; }
@@ -705,13 +712,13 @@ function lerpAngle(a,b,t){
   while(d<-Math.PI) d+=Math.PI*2;
   return a+d*t;
 }
-function startTravel(vp){
+function startTravel(vp, onArrive){
   if(inspectOpen) return;
   const dist = camera.position.distanceTo(vp.targetPos);
   const duration = Math.min(Math.max(dist * 0.30, 0.4), 2.2);
   travel={fromPos:camera.position.clone(), toPos:vp.targetPos.clone(),
           fromYaw:yaw, toYaw:vp.targetYaw, fromPitch:pitch, toPitch:vp.targetPitch,
-          elapsed:0, duration};
+          elapsed:0, duration, onArrive: onArrive||null};
 }
 
 // Ambient kept LOW — this is the key to contrast. High ambient flattens everything into
@@ -753,6 +760,29 @@ floorCursor.add(fcRing, fcDot);
 floorCursor.visible = false;
 scene.add(floorCursor);
 
+// ◀── ADJUST FLOOR-CLICK WALL DISTANCE HERE ──▶
+// Minimum distance a floor click keeps you from a room's walls. This stops you from
+// walking right up against a painting (where it'd be cropped) — you stay back far enough
+// to actually see it. Larger = you stop further from walls.
+const NAV_WALL_MARGIN = 1.6;
+// Clamp a floor point so navigation never parks you tight against a wall. Snaps to the
+// interior of whichever room the point falls nearest to.
+function clampNavPoint(x, z){
+  let best=null, bd=Infinity;
+  Object.values(roomPositions).forEach(([gx,gz])=>{
+    const wcx=gx*RS, wcz=gz*RS;
+    const d=Math.hypot(x-wcx, z-wcz);
+    if(d<bd){ bd=d; best=[wcx,wcz]; }
+  });
+  const [wcx,wcz]=best;
+  const hs = RS/2 - NAV_WALL_MARGIN;
+  return new THREE.Vector3(
+    Math.max(wcx-hs, Math.min(wcx+hs, x)),
+    1.72,
+    Math.max(wcz-hs, Math.min(wcz+hs, z))
+  );
+}
+
 // Currently highlighted painting (cleared as the mouse moves away)
 let hoveredHighlight = null;
 function setHighlight(hl){
@@ -770,11 +800,25 @@ const canvasEl = document.getElementById('c');
 // nearby artifact. You can move the cursor off the window or to another app anytime.
 let isLooking=false, downX=0, downY=0;
 
+// ◀── ADJUST PAN SPEED HERE ──▶
+// How fast the view swings while dragging to pan. Higher = more sensitive / faster pan.
+const PAN_SENSITIVITY = 0.0017;
+
 document.addEventListener('keydown', e => {
   keys2[e.code]=true;
   if(e.code==='Escape' && inspectOpen) closeInspect();
 });
 document.addEventListener('keyup', e => keys2[e.code]=false);
+
+// Hover tooltip helpers
+const hovertip = document.getElementById('hovertip');
+function showTip(e, text){
+  hovertip.textContent = text;
+  hovertip.style.left = e.clientX + 'px';
+  hovertip.style.top  = e.clientY + 'px';
+  hovertip.classList.add('show');
+}
+function hideTip(){ hovertip.classList.remove('show'); }
 
 // Shared raycaster + helper to turn a mouse event into a Raycaster
 const raycaster = new THREE.Raycaster();
@@ -801,9 +845,10 @@ window.addEventListener('mousemove', e => {
       canvasEl.style.cursor = 'grabbing';
       floorCursor.visible = false;
       setHighlight(null);
+      hideTip();
     }
-    yaw   += e.movementX*0.0013;
-    pitch += e.movementY*0.0013;
+    yaw   += e.movementX*PAN_SENSITIVITY;
+    pitch += e.movementY*PAN_SENSITIVITY;
     pitch = Math.max(-Math.PI/3, Math.min(Math.PI/3, pitch));
     return;
   }
@@ -821,28 +866,33 @@ window.addEventListener('mousemove', e => {
   const floorD  = floorHits.length  ? floorHits[0].distance  : Infinity;
 
   if(paintHits.length && paintD <= sculptD && paintD <= floorD){
-    // Over a painting → pointing finger + highlighted border, no floor circle
+    // Over a painting → pointing finger + highlighted border + "Click to view" tooltip
     const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
     setHighlight(pc ? pc.highlight : null);
     floorCursor.visible = false;
     canvasEl.style.cursor = 'pointer';
+    showTip(e, 'Click to view');
   } else if(sculptHits.length && sculptD <= floorD){
-    // Over a sculpture → pointing finger, no floor circle
+    // Over a sculpture → pointing finger + tooltip, no floor circle
     setHighlight(null);
     floorCursor.visible = false;
     canvasEl.style.cursor = 'pointer';
+    showTip(e, 'Click to view');
   } else if(floorHits.length){
     // Over the ground → pointing finger + circle marking where a click would walk you
+    // (clamped so the marker never sits tight against a wall/painting)
     setHighlight(null);
-    const pt = floorHits[0].point;
+    const pt = clampNavPoint(floorHits[0].point.x, floorHits[0].point.z);
     floorCursor.position.set(pt.x, 0.02, pt.z);
     floorCursor.visible = true;
     canvasEl.style.cursor = 'pointer';
+    hideTip();
   } else {
     // Over a wall / empty space → grab hand (drag to pan)
     setHighlight(null);
     floorCursor.visible = false;
     canvasEl.style.cursor = 'grab';
+    hideTip();
   }
 });
 window.addEventListener('mouseup', e => {
@@ -864,7 +914,13 @@ window.addEventListener('mouseup', e => {
 
     if(paintHits.length && paintD <= sculptD && paintD <= floorD){
       const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
-      if(pc) openInspect(pc.aid);
+      if(pc){
+        const dist = camera.position.distanceTo(pc.vp.targetPos);
+        // Close enough → open right away. Far away → walk to the viewpoint first,
+        // then open the dialog once we've arrived in front of the painting.
+        if(dist < 1.4) openInspect(pc.aid);
+        else startTravel(pc.vp, () => openInspect(pc.aid));
+      }
       return;
     }
     // 2. Sculpture → inspect
@@ -872,11 +928,10 @@ window.addEventListener('mouseup', e => {
       openInspect(sculptHits[0].object.userData.artifactId);
       return;
     }
-    // 3. Floor → walk to the exact clicked spot (where the circle was)
+    // 3. Floor → walk to the clicked spot (clamped so you keep a viewing distance from walls)
     if(floorHits.length){
-      const pt = floorHits[0].point;
-      startTravel({targetPos: new THREE.Vector3(pt.x, 1.72, pt.z),
-                   targetYaw: yaw, targetPitch: pitch});
+      const pt = clampNavPoint(floorHits[0].point.x, floorHits[0].point.z);
+      startTravel({targetPos: pt, targetYaw: yaw, targetPitch: pitch});
       return;
     }
   }
@@ -887,6 +942,7 @@ function openInspect(aid) {
   const art = CONFIG.artifacts[aid];
   if(!art) return;
   inspectOpen=true; visited.add(aid);
+  hideTip(); floorCursor.visible=false;
   document.getElementById('inspect-eyebrow').textContent = art.eyebrow||'';
   document.getElementById('inspect-title').textContent = art.title||'';
   document.getElementById('inspect-body').innerHTML = (art.body||'').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
@@ -1072,7 +1128,7 @@ function animate(){
       camera.position.y = 1.72;
       yaw   = lerpAngle(travel.fromYaw, travel.toYaw, s);
       pitch = travel.fromPitch + (travel.toPitch - travel.fromPitch) * s;
-      if(t >= 1) travel = null;
+      if(t >= 1){ const cb = travel.onArrive; travel = null; if(cb) cb(); }
     } else {
       const spd=5.5;
       const fwd=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
