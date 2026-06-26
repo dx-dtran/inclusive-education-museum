@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Removing the Barriers — Museum</title>
+<title>Inclusive Education Museum</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:none;-webkit-user-select:none;-moz-user-select:none}
@@ -99,9 +99,8 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:non
 </div>
 
 <div id="title">
-  <div class="t-sub">A museum of inclusive education</div>
-  <h1>Removing<br>the Barriers</h1>
-  <p>Walk through three rooms. Explore the paintings and artifacts. Discover how we understand disability, learning, and the environments we build.</p>
+  <h1>Inclusive Education<br>Museum</h1>
+  <p>Walk through each room<br>Explore the artifacts about inclusive education.</p>
   <button id="enter">Enter Museum</button>
 </div>
 
@@ -112,9 +111,9 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:non
 // ════════════════════════════════════════════════════════
 const CONFIG = {
   museum: {
-    name: "Removing the Barriers",
+    name: "Inclusive Education",
     startRoom: "entry",
-    roomSize: 9,       // all rooms same size (square, in meters)
+    roomSize: 8.5,       // all rooms same size (square, in meters)
     wallHeight: 4.2,
     archWidth: 3.8,    // doorway opening width
     archHeight: 3.2    // doorway opening height
@@ -889,7 +888,7 @@ let isLooking=false, downX=0, downY=0;
 
 // ◀── ADJUST PAN SPEED HERE ──▶
 // How fast the view swings while dragging to pan. Higher = more sensitive / faster pan.
-const PAN_SENSITIVITY = 0.0017;
+const PAN_SENSITIVITY = 0.0027;
 
 // Navigation is click-to-move + drag-to-pan only (Street-View style) — no keyboard movement.
 document.addEventListener('keydown', e => {
