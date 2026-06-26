@@ -10,7 +10,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 /* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
-/* hover tooltip ("Click to view") that follows the cursor over artwork */
+/* hover tooltip ("Click to read") that follows the cursor over artwork */
 #hovertip{position:fixed;z-index:25;background:rgba(10,10,10,.8);color:#fff;padding:6px 14px;border-radius:16px;font-size:12px;letter-spacing:.08em;border:1px solid rgba(255,255,255,.2);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,-160%);white-space:nowrap}
 #hovertip.show{opacity:1}
 
@@ -62,7 +62,7 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif}
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hovertip">Click to view</div>
+<div id="hovertip">Click to read</div>
 <div id="hints">
   <span class="hint">WASD — Move</span>
   <span class="hint">Drag — Pan</span>
@@ -648,7 +648,8 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
       targetPos:  new THREE.Vector3(vpX, 1.72, vpZ),
       targetYaw:  vpYaw,
       targetPitch: -Math.atan2(paintY - 1.72, wallInset),
-      anchor: new THREE.Vector3(px, 0, pz)   // painting's spot on the wall (for floor-click snapping)
+      anchor: new THREE.Vector3(px, 0, pz),  // painting's spot on the wall (for floor-click snapping)
+      highlight                               // the painting's hover border (lit when in its view zone)
     };
     paintingViewpoints.push(vp);
     paintingClickables.push({mesh: canvasMesh, aid, vp, highlight});
@@ -765,6 +766,12 @@ fcRing.renderOrder = fcDot.renderOrder = 999;
 floorCursor.add(fcRing, fcDot);
 floorCursor.visible = false;
 scene.add(floorCursor);
+// White = a plain walk-here spot; gold = clicking here snaps you to a painting's best view.
+function setFloorCursorMode(snap){
+  const col = snap ? 0xffd87a : 0xffffff;
+  fcRing.material.color.setHex(col);
+  fcDot.material.color.setHex(col);
+}
 
 // ◀── ADJUST FLOOR-CLICK WALL DISTANCE HERE ──▶
 // Minimum distance a floor click keeps you from a room's walls. This stops you from
@@ -802,8 +809,8 @@ function resolveFloorTarget(x, z){
     const d = Math.hypot(x - vp.anchor.x, z - vp.anchor.z);
     if(d < bestD){ bestD = d; bestVP = vp; }
   });
-  if(bestVP) return {pos: bestVP.targetPos.clone(), yaw: bestVP.targetYaw, pitch: bestVP.targetPitch};
-  return {pos: clampNavPoint(x, z), yaw, pitch};
+  if(bestVP) return {pos: bestVP.targetPos.clone(), yaw: bestVP.targetYaw, pitch: bestVP.targetPitch, vp: bestVP};
+  return {pos: clampNavPoint(x, z), yaw, pitch, vp: null};
 }
 
 // Currently highlighted painting (cleared as the mouse moves away)
@@ -889,27 +896,36 @@ window.addEventListener('mousemove', e => {
   const floorD  = floorHits.length  ? floorHits[0].distance  : Infinity;
 
   if(paintHits.length && paintD <= sculptD && paintD <= floorD){
-    // Over a painting → pointing finger + highlighted border + "Click to view" tooltip
+    // Over a painting → pointing finger + highlighted border + "Click to read" tooltip
     const pc = paintingClickables.find(p=>p.mesh===paintHits[0].object);
     setHighlight(pc ? pc.highlight : null);
     floorCursor.visible = false;
     canvasEl.style.cursor = 'pointer';
-    showTip(e, 'Click to view');
+    showTip(e, 'Click to read');
   } else if(sculptHits.length && sculptD <= floorD){
     // Over a sculpture → pointing finger + tooltip, no floor circle
     setHighlight(null);
     floorCursor.visible = false;
     canvasEl.style.cursor = 'pointer';
-    showTip(e, 'Click to view');
+    showTip(e, 'Click to read');
   } else if(floorHits.length){
-    // Over the ground → pointing finger + circle marking where a click would walk you.
-    // Near a painting the marker snaps to that painting's framed viewing spot.
-    setHighlight(null);
-    const pt = resolveFloorTarget(floorHits[0].point.x, floorHits[0].point.z).pos;
+    // Over the ground → the circle tracks the cursor exactly (always shown). If this spot is
+    // inside a painting's viewing zone, the circle turns gold and that painting lights up to
+    // signal a click will park you at its optimal view — even though you didn't click dead-on.
+    const pt = floorHits[0].point;
     floorCursor.position.set(pt.x, 0.02, pt.z);
     floorCursor.visible = true;
     canvasEl.style.cursor = 'pointer';
-    hideTip();
+    const snap = resolveFloorTarget(pt.x, pt.z);
+    if(snap.vp){
+      setFloorCursorMode(true);
+      setHighlight(snap.vp.highlight);
+      hideTip();
+    } else {
+      setFloorCursorMode(false);
+      setHighlight(null);
+      hideTip();
+    }
   } else {
     // Over a wall / empty space → grab hand (drag to pan)
     setHighlight(null);
