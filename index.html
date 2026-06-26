@@ -4,20 +4,23 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Inclusive Education Museum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:none;-webkit-user-select:none;-moz-user-select:none}
+body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-webkit-user-select:none;-moz-user-select:none}
 /* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
 #c{display:block;width:100vw;height:100vh;cursor:grab}
 
 /* hover tooltip ("Click to read") that follows the cursor over artwork */
-#hovertip{position:fixed;z-index:25;background:rgba(30,25,19,.86);color:#f4ede1;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(216,184,120,.35);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Helvetica Neue',sans-serif;backdrop-filter:blur(4px);transform:translate(-50%,120%);white-space:nowrap}
+#hovertip{position:fixed;z-index:25;background:rgba(30,25,19,.86);color:#f4ede1;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(216,184,120,.35);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Lora',serif;backdrop-filter:blur(4px);transform:translate(-50%,120%);white-space:nowrap}
 #hovertip.show{opacity:1}
 
 /* ── MINIMAP ── (no text selection anywhere in it) */
 #minimap{position:fixed;top:20px;left:20px;z-index:30;background:rgba(246,243,236,.85);border:1px solid rgba(70,58,42,.18);border-radius:10px;padding:12px 14px;backdrop-filter:blur(8px);user-select:none;-webkit-user-select:none}
 #minimap-header{display:flex;align-items:center;justify-content:space-between;gap:14px}
-#minimap-title{font-family:'Helvetica Neue',sans-serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(42,34,24,.9);font-weight:600}
+#minimap-title{font-family:'Lora',serif;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:rgba(42,34,24,.9);font-weight:600}
 #minimap-toggle{background:rgba(70,58,42,.08);border:1px solid rgba(70,58,42,.25);color:#3a3022;width:26px;height:26px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;transition:background .2s;padding:0}
 #minimap-toggle:hover{background:rgba(70,58,42,.16)}
 #minimap-body{margin-top:10px}
@@ -26,10 +29,10 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:non
 #minimap-legend{display:flex;flex-direction:column;gap:5px;margin-top:12px;max-height:calc(100vh - 300px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
 #minimap-legend::-webkit-scrollbar{width:3px}
 #minimap-legend::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
-.legend-group{font-family:'Helvetica Neue',sans-serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(60,50,36,.62);font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:6px}
+.legend-group{font-family:'Lora',serif;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:rgba(60,50,36,.62);font-weight:700;margin:11px 0 5px;display:flex;align-items:center;gap:6px}
 .legend-group:first-child{margin-top:2px}
 .legend-group.done{color:#3f9e54}
-.legend-row{display:flex;align-items:center;gap:8px;padding-left:4px;font-family:'Helvetica Neue',sans-serif;font-size:11.5px;color:rgba(50,42,30,.78);cursor:default;transition:color .2s}
+.legend-row{display:flex;align-items:center;gap:8px;padding-left:4px;font-family:'Lora',serif;font-size:11.5px;color:rgba(50,42,30,.78);cursor:default;transition:color .2s}
 .legend-row.seen{color:#241d14}
 .legend-dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(70,58,42,.4);flex-shrink:0;transition:background .25s,border-color .25s}
 .legend-dot.seen{background:#3f9e54;border-color:#3f9e54}
@@ -42,23 +45,23 @@ body{background:#000;overflow:hidden;font-family:'Georgia',serif;user-select:non
 #inspect-inner{position:relative;z-index:2;display:flex;width:100%;height:100%;padding:60px 6vw 60px 6vw;gap:5vw;align-items:flex-start}
 #inspect-left{flex:0 0 52%;display:flex;flex-direction:column;align-items:flex-start;height:100%}
 #inspect-img{width:100%;max-height:72vh;object-fit:cover;border:1px solid rgba(70,58,42,.18)}
-#inspect-img-caption{margin-top:10px;font-family:'Helvetica Neue',sans-serif;font-size:11px;color:rgba(50,42,30,.5);letter-spacing:.08em}
+#inspect-img-caption{margin-top:10px;font-family:'Lora',serif;font-size:11px;color:rgba(50,42,30,.5);letter-spacing:.08em}
 #inspect-right{flex:1;overflow-y:auto;height:calc(100vh - 120px);padding-right:10px;scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
 #inspect-right::-webkit-scrollbar{width:3px}
 #inspect-right::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
-#inspect-eyebrow{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9c7b34;margin-bottom:14px}
-#inspect-title{font-size:28px;font-weight:400;color:#241d14;line-height:1.2;margin-bottom:24px}
-#inspect-body{font-size:14px;color:rgba(44,36,26,.85);line-height:1.9;font-family:'Helvetica Neue',sans-serif}
-#inspect-citation{margin-top:24px;font-size:11px;color:rgba(44,36,26,.55);font-style:italic;border-top:1px solid rgba(70,58,42,.18);padding-top:16px;font-family:'Helvetica Neue',sans-serif}
-#inspect-close{position:fixed;top:24px;right:28px;background:rgba(70,58,42,.07);color:rgba(50,42,30,.65);border:1px solid rgba(70,58,42,.22);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:'Helvetica Neue',sans-serif;transition:background .2s;z-index:50}
+#inspect-eyebrow{font-family:'Lora',serif;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9c7b34;margin-bottom:14px}
+#inspect-title{font-size:28px;font-weight:400;color:#241d14;line-height:1.2;margin-bottom:24px;font-family:'Playfair Display',serif}
+#inspect-body{font-size:14px;color:rgba(44,36,26,.85);line-height:1.9;font-family:'Lora',serif}
+#inspect-citation{margin-top:24px;font-size:11px;color:rgba(44,36,26,.55);font-style:italic;border-top:1px solid rgba(70,58,42,.18);padding-top:16px;font-family:'Lora',serif}
+#inspect-close{position:fixed;top:24px;right:28px;background:rgba(70,58,42,.07);color:rgba(50,42,30,.65);border:1px solid rgba(70,58,42,.22);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;transition:background .2s;z-index:50}
 #inspect-close:hover{background:rgba(70,58,42,.15);color:#241d14}
 
 /* ── TITLE ── */
 #title{position:fixed;inset:0;background:#f5f0e8;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:60;transition:opacity .9s}
-#title .t-sub{font-family:'Helvetica Neue',sans-serif;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#aaa;margin-bottom:18px}
-#title h1{font-size:54px;font-weight:400;color:#111;letter-spacing:-.02em;text-align:center;line-height:1.1}
-#title p{color:#777;font-size:14px;margin-top:16px;max-width:420px;text-align:center;line-height:1.75;font-family:'Helvetica Neue',sans-serif}
-#enter{margin-top:36px;background:#111;color:#f5f0e8;border:none;padding:14px 44px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:'Helvetica Neue',sans-serif}
+#title .t-sub{font-family:'Lora',serif;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#aaa;margin-bottom:18px}
+#title h1{font-size:54px;font-weight:400;color:#111;letter-spacing:-.02em;text-align:center;line-height:1.1;font-family:'Playfair Display',serif}
+#title p{color:#777;font-size:14px;margin-top:16px;max-width:420px;text-align:center;line-height:1.75;font-family:'Lora',serif}
+#enter{margin-top:36px;background:#111;color:#f5f0e8;border:none;padding:14px 44px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;font-family:'Lora',serif}
 #enter:hover{background:#333}
 
 /* sculpture inspect: no image */
@@ -116,7 +119,8 @@ const CONFIG = {
     roomSize: 8.5,       // all rooms same size (square, in meters)
     wallHeight: 4.2,
     archWidth: 3.8,    // doorway opening width
-    archHeight: 3.2    // doorway opening height
+    archHeight: 3.2,   // doorway opening height
+    exteriorWallColor: 0xc9bfb0  // color of outside-facing wall surfaces
   },
 
   // Rooms: define connections via doors (north/south/east/west)
@@ -172,7 +176,6 @@ const CONFIG = {
   artifacts: {
     welcome_painting: {
       type: "painting", width: 2.8, height: 1.9,
-      eyebrow: "Welcome",
       title: "Every Learner Belongs Here",
       image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=900&q=80",
       body: "This museum traces a shift in thinking — from a world that asked 'what is wrong with this student?' to one that asks 'what is wrong with this system?'\n\nWalk through each room in order. Take your time with each artifact. The journey mirrors the intellectual arc of inclusive education itself.",
@@ -181,14 +184,12 @@ const CONFIG = {
     intro_sculpture: {
       type: "sculpture", shape: "box", color: "#c8a96e", scale: [0.3, 0.8, 0.3],
       decorative: true,
-      eyebrow: "Sculpture — The Door",
       title: "The Door That Was Closed",
       body: "For most of the 20th century, a single door determined a child's educational fate — the door to the general education classroom, often closed before the child had a chance to prove themselves.\n\nThis sculpture represents that door. Its proportions — taller than wide, narrow, slightly imposing — mirror the experience of a system designed to exclude.",
       citation: "Concept: History of exclusion in public education."
     },
     painting_diagnosis: {
       type: "painting", width: 3.0, height: 2.0,
-      eyebrow: "Exhibit 01 — The Medical Model",
       title: "Labelled Before Listened To",
       image: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=900&q=80",
       body: "In 1893, the Boston School Committee began excluding children deemed 'too feeble-minded' from public schools. The decision rested entirely on medical diagnosis — a label assigned by a physician, not an educator.\n\nFor nearly a century, this became standard practice. Disability was understood as a deficit located inside the person. The solution was separation: special schools, special classes, special tracks.\n\nThe logic felt compassionate. But it communicated something else entirely: you do not belong here.\n\nThe medical model of disability treats the person as the problem to be solved. It asks: what is wrong with this child? It rarely asks: what is wrong with this system?",
@@ -196,7 +197,6 @@ const CONFIG = {
     },
     painting_deaf: {
       type: "painting", width: 2.6, height: 1.8,
-      eyebrow: "Exhibit 02 — Lived Experience",
       title: "The Test Was Measuring the Wrong Thing",
       image: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=900&q=80",
       body: "A boy was tested as deaf by every available medical measure. The diagnosis shaped his entire schooling — separate classroom, limited curriculum, lowered expectations.\n\nYears later, it became clear he perceived the world in rich sensory detail, shaped by lived experience no clinical test had thought to measure.\n\nThe instrument was not wrong. It was measuring the wrong thing. Diagnosis without attention to lived experience produces a map that does not match the territory.",
@@ -204,7 +204,6 @@ const CONFIG = {
     },
     painting_label: {
       type: "painting", width: 2.4, height: 1.9,
-      eyebrow: "Exhibit 03 — Language & Labels",
       title: "What We Call Things Shapes What We Do to Them",
       image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=900&q=80",
       body: "The language we use to describe disability is not neutral. 'Handicapped.' 'Retarded.' 'Learning disabled.' Each term carries a theory of the person — and a theory of what should be done with them.\n\nPerson-first language ('student with a disability') asserts that the person precedes the condition. Identity-first language ('disabled student') asserts that disability is part of identity, not something separate from it.\n\nThe choice of language is not merely polite convention. It shapes policy, practice, and the assumptions educators bring into the room.",
@@ -212,7 +211,6 @@ const CONFIG = {
     },
     sculpture_stethoscope: {
       type: "sculpture", shape: "torus", color: "#888888", scale: [0.22, 0.22, 0.06],
-      eyebrow: "Artifact — The Stethoscope",
       decorative: true,
       title: "The Instrument of Diagnosis",
       body: "The stethoscope entered education through the medical model — the belief that a child's capacity to learn could be measured by clinical instruments.\n\nFor much of the 20th century, physicians rather than educators determined educational placement. A child's future was shaped not by what they could do in a classroom, but by what a test could detect in a clinic.\n\nThe stethoscope here is not a villain. It is a reminder that instruments designed for one context — medicine — carry assumptions that may not translate to another.",
@@ -220,7 +218,6 @@ const CONFIG = {
     },
     painting_barriers: {
       type: "painting", width: 3.0, height: 2.0,
-      eyebrow: "Exhibit 04 — The Social Model",
       title: "The Wall Was Never Inside the Student",
       image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80",
       body: "In 1975, the Education for All Handicapped Children Act passed in the United States — a legal recognition that the barrier was not the child, but the door that had been closed to them.\n\nThe social model of disability reframes the question entirely. A student who struggles to read a jargon-heavy textbook while simultaneously acquiring English is not disabled by their mind. They are disabled by the material.\n\nRemove the barrier, and the disability — in many cases — dissolves. This is not a metaphor. It is an architectural principle applied to learning.\n\nUniversal Design for Learning begins here: not 'how do we fix this student?' but 'how do we build a room that works for every student from the start?'",
@@ -228,7 +225,6 @@ const CONFIG = {
     },
     painting_udl: {
       type: "painting", width: 2.6, height: 1.8,
-      eyebrow: "Exhibit 05 — Universal Design",
       title: "Designed for One, Useful for All",
       image: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=900&q=80",
       body: "Curb cuts — the sloped edges built into sidewalks for wheelchair users — turned out to benefit parents with strollers, delivery workers with carts, cyclists, and elderly pedestrians.\n\nThis is the core insight of Universal Design: features built to remove barriers for one group tend to improve the experience for everyone.\n\nApplied to learning: closed captions help not just deaf students but students in noisy environments, language learners, and anyone who processes text more easily than audio. Flexible deadlines help not just students with anxiety disorders but student athletes, caregivers, and anyone navigating an unpredictable life.",
@@ -236,7 +232,6 @@ const CONFIG = {
     },
     painting_language: {
       type: "painting", width: 2.8, height: 1.9,
-      eyebrow: "Exhibit 06 — Cognitive Load",
       title: "Learning English While Learning Everything Else",
       image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=900&q=80",
       body: "A student newly arrived from another country sits in a science class. The teacher explains photosynthesis using terms like 'chlorophyll,' 'stomata,' and 'cellular respiration.' The student must simultaneously decode the vocabulary of a new language and the vocabulary of a new discipline.\n\nThe cognitive load is not a personal limitation. It is a design failure.\n\nWhen we reduce jargon, provide glossaries, offer bilingual materials, and build in time for language processing, we are not lowering standards. We are removing an unnecessary barrier that was never part of the learning goal in the first place.",
@@ -244,7 +239,6 @@ const CONFIG = {
     },
     sculpture_wall: {
       type: "sculpture", shape: "box", color: "#c0392b", scale: [0.15, 0.9, 0.6],
-      eyebrow: "Sculpture — The Barrier",
       title: "What the Environment Puts in the Way",
       body: "This red form represents an environmental barrier — arbitrary, structural, and removable.\n\nThe barrier is not malicious. It was built by people who did not consider that others might need to pass through. That is the nature of most barriers in education: not designed to exclude, but excluding nonetheless.\n\nThe question universal design asks is simple: who did we forget to design for? And what would it take to remove this?",
       decorative: true,
@@ -252,7 +246,6 @@ const CONFIG = {
     },
     painting_exit: {
       type: "painting", width: 3.0, height: 2.0,
-      eyebrow: "Exhibit 07 — Formative Assessment",
       title: "'Who Can Tell Me?' Only Lets One Person Answer",
       image: "https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?w=900&q=80",
       body: "The hand that shoots up first is not always the hand that knows best. 'Who can tell me?' — the oldest assessment move in teaching — privileges speed, confidence, and a particular kind of social comfort. It listens to one student and silences thirty.\n\nExit tickets change the question: every student responds, every voice is heard, every learner is seen. They take three minutes. They tell the teacher more about what the class actually learned than any single raised hand.\n\nInclusive assessment doesn't ask who can perform knowledge fastest. It asks: how do we create conditions where every student can show what they know?",
@@ -260,7 +253,6 @@ const CONFIG = {
     },
     painting_prepost: {
       type: "painting", width: 2.6, height: 1.8,
-      eyebrow: "Exhibit 08 — Growth Assessment",
       title: "Meet Students Where They Are, Not Where You Assumed",
       image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=900&q=80",
       body: "A pre-assessment given before a unit begins reveals something a standardized test never will: what students already know, what misconceptions they carry, and where instruction needs to begin.\n\nA post-assessment given after the unit measures not absolute performance against an external standard, but growth from where the student began.\n\nThis shift — from comparison to growth — is not a lowering of standards. It is a more accurate measurement of learning. It presumes that every student is capable of growth, regardless of where they start. That presumption is itself a form of inclusive practice.",
@@ -268,7 +260,6 @@ const CONFIG = {
     },
     painting_competence: {
       type: "painting", width: 2.6, height: 2.0,
-      eyebrow: "Exhibit 09 — Presuming Competence",
       title: "Assume They Can. Then Build the Conditions to Prove It.",
       image: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=900&q=80",
       body: "Presuming competence is a principle, a practice, and a political act.\n\nIt means entering every interaction with a student with the assumption that they are capable of learning, understanding, and growing — regardless of diagnosis, label, or prior test score.\n\nIt means designing assessments that create opportunities to demonstrate learning, not just avoid failure. It means asking 'what would I need to provide for this student to succeed?' rather than 'is this student capable of succeeding?'\n\nThe students who most need presuming competence are the ones most likely to have had it withheld. That is what makes it a matter of equity, not just pedagogy.",
@@ -395,6 +386,7 @@ const moldMat  = new THREE.MeshStandardMaterial({color:0xe6ded2, roughness:0.7, 
 const plinthMat= new THREE.MeshStandardMaterial({color:0xf2f0ec, roughness:0.65, metalness:0.0});
 const frameMat = new THREE.MeshStandardMaterial({color:0x141414, roughness:0.45, metalness:0.35});
 const archMat  = new THREE.MeshStandardMaterial({color:0xeae3da, roughness:0.85, metalness:0.0});
+const exteriorWallMat = new THREE.MeshStandardMaterial({color: CONFIG.museum.exteriorWallColor, roughness:0.95, metalness:0.0, bumpMap:noiseTex, bumpScale:0.012, envMapIntensity:0.35});
 
 // ── ROOM LAYOUT SOLVER ──
 // BFS from startRoom to assign grid positions
@@ -506,6 +498,12 @@ function buildRoom(rid) {
       wm.rotation.y = ry;
       wm.receiveShadow=true; wm.castShadow=true;
       scene.add(wm);
+      // Thin exterior-facing slab so outside surfaces use a unified exterior color
+      const EXT = 0.01;
+      if (side==='north') addBox(RS, WH, EXT, exteriorWallMat, cx, WH/2, wz - WT/2 - EXT/2);
+      else if (side==='south') addBox(RS, WH, EXT, exteriorWallMat, cx, WH/2, wz + WT/2 + EXT/2);
+      else if (side==='east')  addBox(EXT, WH, RS, exteriorWallMat, wx + WT/2 + EXT/2, WH/2, cz);
+      else                     addBox(EXT, WH, RS, exteriorWallMat, wx - WT/2 - EXT/2, WH/2, cz);
     } else {
       // Build wall with arch gap
       // Side sections
@@ -623,14 +621,14 @@ function makePlacardTexture(art){
   x.textBaseline = 'top';
   // title (one line, truncated with an ellipsis if needed)
   x.fillStyle = '#2c2620';
-  x.font = 'bold 11px Georgia, serif';
+  x.font = 'bold 11px "Playfair Display", serif';
   let title = (art.title || '').toUpperCase();
   while(title.length && x.measureText(title).width > c.width-24) title = title.slice(0,-1);
   if(title.length < (art.title||'').length) title = title.slice(0,-1) + '…';
   x.fillText(title, 13, 11);
   // body snippet (two small grey lines)
   x.fillStyle = 'rgba(44,38,32,0.5)';
-  x.font = '8px Helvetica, Arial, sans-serif';
+  x.font = '8px Lora, serif';
   const body = (art.body || '').replace(/\s+/g,' ').trim();
   const lines = wrapPlacardText(x, body, c.width-24, 2);
   if(lines.length === 2) lines[1] = lines[1].replace(/\s*\S*$/,'') + '…';
@@ -1265,7 +1263,7 @@ function drawMinimap(){
     });
     // Room number (matches the legend group header)
     mc.fillStyle = allSeen ? SEEN_COLOR : 'rgba(50,42,30,0.85)';
-    mc.font='700 14px Helvetica Neue, sans-serif';
+    mc.font='700 14px Lora, serif';
     mc.textAlign='center'; mc.textBaseline='middle';
     mc.fillText(String(ROOM_ORDER.indexOf(rid)+1), mx, mz+0.5);
   });
