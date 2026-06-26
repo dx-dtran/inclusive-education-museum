@@ -293,12 +293,12 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.62;
+renderer.toneMappingExposure = 0.65;   // raised: bright, daylit gallery instead of the old dim, moody look
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xece6db);
-// Gentle fog adds depth (far rooms recede slightly) without washing the near room out.
-scene.fog = new THREE.Fog(0xd6cdbd, 22, 56);
+scene.background = new THREE.Color(0xf4f2ec);
+// Light, far-pushed fog: a faint airy haze for depth, without the old warm moodiness.
+scene.fog = new THREE.Fog(0xeef0ec, 30, 85);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.1, 100);
 
@@ -318,7 +318,7 @@ function makeWoodTexture(){
   const planks=8, ph=c.height/planks;
   // Single warm-brown base; vary BRIGHTNESS per plank only (keeps it reading as real wood
   // instead of a rainbow of hues).
-  const base=[134,94,60];
+  const base=[190,170,148];   // pale blonde wood (lightened to suit the bright, daylit gallery)
   for(let p=0;p<planks;p++){
     const f=0.82+Math.random()*0.34;            // 0.82–1.16 brightness
     const r=base[0]*f, g=base[1]*f, b=base[2]*f;
@@ -334,12 +334,12 @@ function makeWoodTexture(){
       x.bezierCurveTo(xx+len*0.3,yy+3,xx+len*0.6,yy-3,xx+len,yy); x.stroke();
     }
     // plank seam
-    x.fillStyle='rgba(24,14,7,0.55)'; x.fillRect(0,p*ph,c.width,2.5);
+    x.fillStyle='rgba(120,100,78,0.32)'; x.fillRect(0,p*ph,c.width,2.5);
     // vertical board joints, staggered
     const joints=2+(p%2);
     for(let j=1;j<=joints;j++){
       const jx=(j/(joints+1))*c.width+(Math.random()*60-30);
-      x.fillStyle='rgba(24,14,7,0.4)'; x.fillRect(jx,p*ph,1.5,ph);
+      x.fillStyle='rgba(120,100,78,0.22)'; x.fillRect(jx,p*ph,1.5,ph);
     }
   }
   const t=new THREE.CanvasTexture(c);
@@ -540,6 +540,10 @@ function buildRoom(rid) {
     cm.position.set(wx,WH-0.05,wz); cm.rotation.y=ry; scene.add(cm);
   });
 
+  // ── WINDOWS ── on any solid wall that has neither a door nor paintings.
+  const usedWalls = new Set([...Object.keys(doors), ...Object.keys(room.wallArtifacts||{})]);
+  sides.forEach(side => { if(!usedWalls.has(side)) placeWindow(side, cx, cz, HS); });
+
   // ── CEILING LIGHT FIXTURES + ONE SHADOW-CASTING SPOTLIGHT PER ROOM ──
   // IMPORTANT: PBR (MeshStandardMaterial) lights per-pixel and each shadow map costs a
   // GPU texture unit. Too many shadow-casting lights blows past the hardware limit and the
@@ -556,7 +560,7 @@ function buildRoom(rid) {
   // Key light: deliberately OFF-CENTRE (over one corner) and aimed at the room centre, so
   // sculptures/plinths/frames throw long, angled shadows that rake across the floor —
   // the cue that reads as a real, directional light source rather than flat fill.
-  const spot = new THREE.SpotLight(0xfff3da, 3.3, 26, Math.PI/3.0, 0.5, 1.4);
+  const spot = new THREE.SpotLight(0xfff3da, 1.5, 26, Math.PI/3.0, 0.5, 1.4);
   spot.position.set(cx - RS*0.28, WH-0.05, cz - RS*0.28);
   spot.castShadow = true;
   // 1024 is plenty for these soft contact shadows and uses a quarter of the GPU memory /
@@ -767,6 +771,62 @@ function placeSculptures(ids, cx, cz, HS) {
   });
 }
 
+// ── WINDOWS ──────────────────────────────────────────────────────────────────────────
+// Tall mullioned windows with glowing daylight "glass", placed on any solid wall that has
+// neither a door nor paintings. Purely decorative (not added to interactables), so they don't
+// affect navigation/inspect. Each gets a soft sun pool on the floor in front of it.
+// A soft radial falloff used as the floor sun-pool's alpha, so its edges feather out.
+function makeBeamTexture(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,6,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,0.85)');
+  g.addColorStop(0.55,'rgba(255,255,255,0.30)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g; x.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(c);
+}
+const beamTex    = makeBeamTexture();
+const mullionMat = new THREE.MeshStandardMaterial({color:0xb89b6a, roughness:0.5, metalness:0.3}); // warm gold frame
+const glassMat   = new THREE.MeshBasicMaterial({color:0xeef4ff});  // unlit → always reads as bright sky
+
+function placeWindow(side, cx, cz, HS){
+  const Wd = RS*0.6, Hd = WH*0.72, sill = 0.55;
+  const cyW = sill + Hd/2;
+  // interior-face position + facing rotation (same convention as paintings)
+  let wx=cx, wz=cz, ry=0;
+  if(side==='north'){ wz=cz-HS+WT/2+0.02; ry=0; }
+  if(side==='south'){ wz=cz+HS-WT/2-0.02; ry=Math.PI; }
+  if(side==='east') { wx=cx+HS-WT/2-0.02; ry=-Math.PI/2; }
+  if(side==='west') { wx=cx-HS+WT/2+0.02; ry=Math.PI/2; }
+
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(new THREE.PlaneGeometry(Wd, Hd), glassMat));  // glowing glass
+  // Mullion grid: outer frame + inner dividers, sitting just proud of the glass.
+  const bar=0.07, depth=0.06, cols=2, rows=5;
+  const addBar=(w,h,xx,yy)=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth), mullionMat);
+    m.position.set(xx,yy,0.04); m.castShadow=true; grp.add(m);
+  };
+  addBar(Wd+bar*2, bar, 0,  Hd/2);  addBar(Wd+bar*2, bar, 0, -Hd/2);  // top + bottom
+  addBar(bar, Hd+bar*2, -Wd/2, 0);  addBar(bar, Hd+bar*2, Wd/2, 0);   // left + right
+  for(let i=1;i<cols;i++) addBar(bar*0.7, Hd, -Wd/2 + i*(Wd/cols), 0);
+  for(let j=1;j<rows;j++) addBar(Wd, bar*0.7, 0, -Hd/2 + j*(Hd/rows));
+  grp.position.set(wx, cyW, wz); grp.rotation.y = ry; scene.add(grp);
+
+  // Soft sun pool on the floor, stretching from the window into the room.
+  const inX = side==='east' ? -1 : side==='west' ? 1 : 0;
+  const inZ = side==='north' ? 1 : side==='south' ? -1 : 0;
+  const poolLen = RS*0.6, poolW = Wd*0.85, horiz = (side==='east'||side==='west');
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(horiz?poolLen:poolW, horiz?poolW:poolLen),
+    new THREE.MeshBasicMaterial({map:beamTex, color:0xfff3da, transparent:true, opacity:0.32, blending:THREE.AdditiveBlending, depthWrite:false})
+  );
+  pool.rotation.x = -Math.PI/2;
+  pool.position.set(wx + inX*poolLen/2, 0.02, wz + inZ*poolLen/2);
+  pool.renderOrder = 1; scene.add(pool);
+}
+
 const sculptures = [];
 const sculptureClickables = []; // sculpture meshes (click to inspect)
 const paintingViewpoints = []; // {targetPos, targetYaw, targetPitch}
@@ -800,12 +860,12 @@ function startTravel(vp, onArrive){
 // read depth and see the differently-coloured adjacent rooms glowing through the doorways.
 // Kept low on purpose: the off-centre key light + its shadows do the heavy lifting, and low
 // ambient is what lets those shadows actually read as dark, dramatic shapes on the floor.
-const ambient = new THREE.AmbientLight(0xfff8f0, 0.16); scene.add(ambient);
+const ambient = new THREE.AmbientLight(0xfff8f0, 0.24); scene.add(ambient);
 // Hemisphere light: warm from above, cool/dark from below — a soft top-down gradient
 // (brighter ceilings, gently darker near the floor). Env map adds the rest of the fill.
-const hemi = new THREE.HemisphereLight(0xfff6e8, 0x352d25, 0.24); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xf3f6ff, 0xbcb4a6, 0.42); scene.add(hemi);
 // Directional fill gives walls a consistent shading direction (depth) — no shadow, so free.
-const fill = new THREE.DirectionalLight(0xfff5e0, 0.14);
+const fill = new THREE.DirectionalLight(0xfff5e0, 0.22);
 fill.position.set(10,15,10); scene.add(fill);
 
 // Build all rooms
