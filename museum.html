@@ -647,7 +647,8 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     const vp = {
       targetPos:  new THREE.Vector3(vpX, 1.72, vpZ),
       targetYaw:  vpYaw,
-      targetPitch: -Math.atan2(paintY - 1.72, wallInset)
+      targetPitch: -Math.atan2(paintY - 1.72, wallInset),
+      anchor: new THREE.Vector3(px, 0, pz)   // painting's spot on the wall (for floor-click snapping)
     };
     paintingViewpoints.push(vp);
     paintingClickables.push({mesh: canvasMesh, aid, vp, highlight});
@@ -712,6 +713,11 @@ function lerpAngle(a,b,t){
   while(d<-Math.PI) d+=Math.PI*2;
   return a+d*t;
 }
+// ◀── ADJUST PANEL-OPEN DELAY HERE ──▶
+// After auto-navigating to a painting, how long to pause (ms) before the inspect panel
+// slides in — lets you take in the framed painting for a beat first. Larger = longer wait.
+const INSPECT_OPEN_DELAY = 300;
+
 function startTravel(vp, onArrive){
   if(inspectOpen) return;
   const dist = camera.position.distanceTo(vp.targetPos);
@@ -781,6 +787,23 @@ function clampNavPoint(x, z){
     1.72,
     Math.max(wcz-hs, Math.min(wcz+hs, z))
   );
+}
+
+// ◀── ADJUST PAINTING SNAP RADIUS HERE ──▶
+// If a floor click lands within this many metres of a painting, it snaps to that painting's
+// viewing spot (the same nicely-framed, angled position you get by clicking the painting
+// itself) instead of walking you right up to the wall. Larger = snaps from further away.
+const PAINTING_SNAP_RADIUS = 3.0;
+// Decide where a floor click/hover should take you: a nearby painting's framed viewpoint
+// if one is close, otherwise the clamped free-walk point keeping its distance from walls.
+function resolveFloorTarget(x, z){
+  let bestVP=null, bestD=PAINTING_SNAP_RADIUS;
+  paintingViewpoints.forEach(vp => {
+    const d = Math.hypot(x - vp.anchor.x, z - vp.anchor.z);
+    if(d < bestD){ bestD = d; bestVP = vp; }
+  });
+  if(bestVP) return {pos: bestVP.targetPos.clone(), yaw: bestVP.targetYaw, pitch: bestVP.targetPitch};
+  return {pos: clampNavPoint(x, z), yaw, pitch};
 }
 
 // Currently highlighted painting (cleared as the mouse moves away)
@@ -879,10 +902,10 @@ window.addEventListener('mousemove', e => {
     canvasEl.style.cursor = 'pointer';
     showTip(e, 'Click to view');
   } else if(floorHits.length){
-    // Over the ground → pointing finger + circle marking where a click would walk you
-    // (clamped so the marker never sits tight against a wall/painting)
+    // Over the ground → pointing finger + circle marking where a click would walk you.
+    // Near a painting the marker snaps to that painting's framed viewing spot.
     setHighlight(null);
-    const pt = clampNavPoint(floorHits[0].point.x, floorHits[0].point.z);
+    const pt = resolveFloorTarget(floorHits[0].point.x, floorHits[0].point.z).pos;
     floorCursor.position.set(pt.x, 0.02, pt.z);
     floorCursor.visible = true;
     canvasEl.style.cursor = 'pointer';
@@ -919,7 +942,7 @@ window.addEventListener('mouseup', e => {
         // Close enough → open right away. Far away → walk to the viewpoint first,
         // then open the dialog once we've arrived in front of the painting.
         if(dist < 1.4) openInspect(pc.aid);
-        else startTravel(pc.vp, () => openInspect(pc.aid));
+        else startTravel(pc.vp, () => setTimeout(() => openInspect(pc.aid), INSPECT_OPEN_DELAY));
       }
       return;
     }
@@ -928,10 +951,11 @@ window.addEventListener('mouseup', e => {
       openInspect(sculptHits[0].object.userData.artifactId);
       return;
     }
-    // 3. Floor → walk to the clicked spot (clamped so you keep a viewing distance from walls)
+    // 3. Floor → walk there. Near a painting this snaps to its framed viewpoint (angle and
+    //    all); otherwise it's a clamped free walk that keeps its distance from the walls.
     if(floorHits.length){
-      const pt = clampNavPoint(floorHits[0].point.x, floorHits[0].point.z);
-      startTravel({targetPos: pt, targetYaw: yaw, targetPitch: pitch});
+      const t = resolveFloorTarget(floorHits[0].point.x, floorHits[0].point.z);
+      startTravel({targetPos: t.pos, targetYaw: t.yaw, targetPitch: t.pitch});
       return;
     }
   }
