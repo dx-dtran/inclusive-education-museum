@@ -103,8 +103,9 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 
 <div id="title">
   <h1>Inclusive Education<br>Museum</h1>
-  <p>Walk through each room<br>Explore the artifacts about inclusive education.</p>
+  <p>Explore the artifacts about inclusive education.</p>
   <button id="enter">Enter Museum</button>
+  <p>By Daniel Tran</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -137,7 +138,6 @@ const CONFIG = {
       doors: { north: "room_a" },
       wallArtifacts: {
         east:  ["welcome_painting"],
-        west:  ["intro_sculpture"]
       },
       floorArtifacts: []
     },
@@ -584,6 +584,24 @@ function buildRoom(rid) {
   const tgt = new THREE.Object3D(); tgt.position.set(cx, 0.2, cz);
   scene.add(tgt); spot.target=tgt; scene.add(spot);
 
+  // ── CORNER SHADOW STRIPS ──
+  // Thin dark fins placed at each vertical inner corner to fake ambient occlusion.
+  // Without these, both walls meeting at a corner share the same brightness and the
+  // junction reads as a flat plane rather than a real corner.
+  const cornerMat = new THREE.MeshStandardMaterial({color:0x000000, roughness:1, metalness:0, transparent:true, opacity:0.18});
+  const cStrip = 0.06; // width of the dark fin
+  [
+    [cx-HS+WT/2, cz-HS+WT/2, 0],       // NW
+    [cx+HS-WT/2, cz-HS+WT/2, Math.PI/2], // NE
+    [cx-HS+WT/2, cz+HS-WT/2, Math.PI/2], // SW
+    [cx+HS-WT/2, cz+HS-WT/2, 0],       // SE
+  ].forEach(([x, z, ry]) => {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(cStrip, WH, 0.002), cornerMat);
+    fin.position.set(x, WH/2, z);
+    fin.rotation.y = ry;
+    scene.add(fin);
+  });
+
   // ── PAINTINGS ──
   const wallArtifacts = room.wallArtifacts || {};
   Object.entries(wallArtifacts).forEach(([side, ids]) => {
@@ -874,13 +892,14 @@ function startTravel(vp, onArrive){
 // read depth and see the differently-coloured adjacent rooms glowing through the doorways.
 // Kept low on purpose: the off-centre key light + its shadows do the heavy lifting, and low
 // ambient is what lets those shadows actually read as dark, dramatic shapes on the floor.
-const ambient = new THREE.AmbientLight(0xfff8f0, 0.24); scene.add(ambient);
+const ambient = new THREE.AmbientLight(0xfff8f0, 0.18); scene.add(ambient);
 // Hemisphere light: warm from above, cool/dark from below — a soft top-down gradient
 // (brighter ceilings, gently darker near the floor). Env map adds the rest of the fill.
-const hemi = new THREE.HemisphereLight(0xf3f6ff, 0xbcb4a6, 0.42); scene.add(hemi);
-// Directional fill gives walls a consistent shading direction (depth) — no shadow, so free.
-const fill = new THREE.DirectionalLight(0xfff5e0, 0.22);
-fill.position.set(10,15,10); scene.add(fill);
+const hemi = new THREE.HemisphereLight(0xf3f6ff, 0xbcb4a6, 0.38); scene.add(hemi);
+// Directional fill angled strongly to one side so north/south walls read differently
+// from east/west walls — this is the key to corners reading as corners.
+const fill = new THREE.DirectionalLight(0xfff5e0, 0.32);
+fill.position.set(18, 12, 4); scene.add(fill);
 
 // Build all rooms
 Object.keys(CONFIG.rooms).forEach(buildRoom);
