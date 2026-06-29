@@ -25,7 +25,7 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 #minimap-toggle:hover{background:rgba(70,58,42,.16)}
 #minimap-body{margin-top:10px}
 #minimap.min #minimap-body{display:none}
-#mapcanvas{display:block;border-radius:6px}
+#mapcanvas{display:block;border-radius:6px;cursor:pointer}
 #minimap-legend{display:flex;flex-direction:column;gap:5px;margin-top:12px;max-height:calc(100vh - 300px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
 #minimap-legend::-webkit-scrollbar{width:3px}
 #minimap-legend::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
@@ -1204,6 +1204,26 @@ document.getElementById('minimap-toggle').addEventListener('click', () => {
   mm.classList.toggle('min', mapMinimized);
   btn.textContent = mapMinimized ? '▸' : '▾';
   btn.title = btn.ariaLabel = mapMinimized ? 'Expand map' : 'Minimize map';
+});
+
+// Click on minimap → travel to center of clicked room
+mapEl.addEventListener('click', e => {
+  if(mapMinimized || !started || inspectOpen) return;
+  const clickX = e.offsetX, clickZ = e.offsetY;
+  let closestRid = null, closestDist = Infinity;
+  Object.entries(roomPositions).forEach(([rid, [gx, gz]]) => {
+    const [mx, mz] = roomToMap(gx, gz);
+    const d = Math.hypot(clickX - mx, clickZ - mz);
+    if(d < closestDist){ closestDist = d; closestRid = rid; }
+  });
+  if(closestRid && closestDist < cellSize / 2){
+    const wc = roomWorld(closestRid);
+    startTravel({
+      targetPos: new THREE.Vector3(wc.x, 1.72, wc.z),
+      targetYaw: yaw,
+      targetPitch: 0
+    });
+  }
 });
 
 function roomToMap(gx,gz) {
