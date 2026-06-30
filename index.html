@@ -137,7 +137,7 @@ const CONFIG = {
       wallColor: 0xe7d6b8,
       doors: { north: "room_a" },
       wallArtifacts: {
-        east:  ["welcome_painting"],
+        east:  ["judy_heumann"],
       },
       floorArtifacts: []
     },
@@ -146,38 +146,38 @@ const CONFIG = {
       wallColor: 0xc89a92,
       doors: { south: "entry", east: "room_b" },
       wallArtifacts: {
-        north: ["painting_diagnosis", "painting_deaf"],
-        west:  ["painting_label"]
+        north: ["iq_testing", "audiometer"],
+        west:  ["bilingual"]
       },
-      floorArtifacts: ["sculpture_stethoscope"]
+      floorArtifacts: ["stethoscope"]
     },
     room_b: {
       name: "Environmental Barriers",
       wallColor: 0x90a6bd,
       doors: { west: "room_a", north: "room_c" },
       wallArtifacts: {
-        east:  ["painting_barriers", "painting_udl"],
-        south: ["painting_language"]
+        east:  ["idea_1975"],
+        south: ["section_504"]
       },
-      floorArtifacts: ["sculpture_wall"]
+      floorArtifacts: ["wall_barrier"]
     },
     room_c: {
       name: "Inclusive Assessment",
       wallColor: 0x9fbb93,
       doors: { south: "room_b" },
       wallArtifacts: {
-        north: ["painting_exit", "painting_prepost"],
-        east:  ["painting_competence"]
+        north: ["co_teaching", "dewey_lab"],
+        east:  ["udl"]
       },
       floorArtifacts: []
     }
   },
 
   artifacts: {
-    welcome_painting: {
-      type: "painting", width: 2.8, height: 1.9,
-      title: "Every Learner Belongs Here",
-      image: "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=900&q=80",
+    judy_heumann: {
+      type: "painting",
+      title: "Judith Heumann: Nothing About Us Without Us",
+      image: "images/judy-heumann.jpg",
       body: "This museum traces a shift in thinking — from a world that asked 'what is wrong with this student?' to one that asks 'what is wrong with this system?'\n\nWalk through each room in order. Take your time with each artifact. The journey mirrors the intellectual arc of inclusive education itself.",
       citation: "Introduction to the museum experience."
     },
@@ -188,80 +188,73 @@ const CONFIG = {
       body: "For most of the 20th century, a single door determined a child's educational fate — the door to the general education classroom, often closed before the child had a chance to prove themselves.\n\nThis sculpture represents that door. Its proportions — taller than wide, narrow, slightly imposing — mirror the experience of a system designed to exclude.",
       citation: "Concept: History of exclusion in public education."
     },
-    painting_diagnosis: {
-      type: "painting", width: 3.0, height: 2.0,
-      title: "Labelled Before Listened To",
-      image: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=900&q=80",
+    iq_testing: {
+      type: "painting",
+      title: "The IQ Test and the Myth of Fixed Intelligence",
+      image: "images/iq-testing.png",
       body: "In 1893, the Boston School Committee began excluding children deemed 'too feeble-minded' from public schools. The decision rested entirely on medical diagnosis — a label assigned by a physician, not an educator.\n\nFor nearly a century, this became standard practice. Disability was understood as a deficit located inside the person. The solution was separation: special schools, special classes, special tracks.\n\nThe logic felt compassionate. But it communicated something else entirely: you do not belong here.\n\nThe medical model of disability treats the person as the problem to be solved. It asks: what is wrong with this child? It rarely asks: what is wrong with this system?",
       citation: "Concept: Medical Model of Disability. History of special education in the United States."
     },
-    painting_deaf: {
-      type: "painting", width: 2.6, height: 1.8,
-      title: "The Test Was Measuring the Wrong Thing",
-      image: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=900&q=80",
+    audiometer: {
+      type: "painting",
+      title: "What the Audiometer Cannot Hear",
+      image: "images/audiometer.jpg",
       body: "A boy was tested as deaf by every available medical measure. The diagnosis shaped his entire schooling — separate classroom, limited curriculum, lowered expectations.\n\nYears later, it became clear he perceived the world in rich sensory detail, shaped by lived experience no clinical test had thought to measure.\n\nThe instrument was not wrong. It was measuring the wrong thing. Diagnosis without attention to lived experience produces a map that does not match the territory.",
       citation: "Concept: Limits of clinical diagnosis in educational contexts. Social construction of disability."
     },
-    painting_label: {
-      type: "painting", width: 2.4, height: 1.9,
-      title: "What We Call Things Shapes What We Do to Them",
-      image: "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=900&q=80",
+    bilingual: {
+      type: "painting",
+      title: "The Bilingual Child in a Monolingual System",
+      image: "images/bilingual.jpeg",
       body: "The language we use to describe disability is not neutral. 'Handicapped.' 'Retarded.' 'Learning disabled.' Each term carries a theory of the person — and a theory of what should be done with them.\n\nPerson-first language ('student with a disability') asserts that the person precedes the condition. Identity-first language ('disabled student') asserts that disability is part of identity, not something separate from it.\n\nThe choice of language is not merely polite convention. It shapes policy, practice, and the assumptions educators bring into the room.",
       citation: "Concept: Language, labeling, and disability identity. Course readings on terminology in special education."
     },
-    sculpture_stethoscope: {
+    stethoscope: {
       type: "sculpture", shape: "torus", color: "#888888", scale: [0.22, 0.22, 0.06],
       decorative: true,
       title: "The Instrument of Diagnosis",
       body: "The stethoscope entered education through the medical model — the belief that a child's capacity to learn could be measured by clinical instruments.\n\nFor much of the 20th century, physicians rather than educators determined educational placement. A child's future was shaped not by what they could do in a classroom, but by what a test could detect in a clinic.\n\nThe stethoscope here is not a villain. It is a reminder that instruments designed for one context — medicine — carry assumptions that may not translate to another.",
       citation: "Concept: Medicalization of education. IEP history and clinical assessment in schools."
     },
-    painting_barriers: {
-      type: "painting", width: 3.0, height: 2.0,
-      title: "The Wall Was Never Inside the Student",
-      image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80",
+    idea_1975: {
+      type: "painting",
+      title: "President Ford Signs the Education for All Handicapped Children Act, 1975",
+      image: "images/president-ford-signing-IDEA.jpg",
       body: "In 1975, the Education for All Handicapped Children Act passed in the United States — a legal recognition that the barrier was not the child, but the door that had been closed to them.\n\nThe social model of disability reframes the question entirely. A student who struggles to read a jargon-heavy textbook while simultaneously acquiring English is not disabled by their mind. They are disabled by the material.\n\nRemove the barrier, and the disability — in many cases — dissolves. This is not a metaphor. It is an architectural principle applied to learning.\n\nUniversal Design for Learning begins here: not 'how do we fix this student?' but 'how do we build a room that works for every student from the start?'",
       citation: "Concept: Social Model of Disability. IDEA Act 1975. Universal Design for Learning framework."
     },
-    painting_udl: {
-      type: "painting", width: 2.6, height: 1.8,
-      title: "Designed for One, Useful for All",
-      image: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=900&q=80",
+    section_504: {
+      type: "painting",
+      title: "The Section 504 Sit-In: 28 Days That Changed Education",
+      image: "images/504-victory.jpg",
       body: "Curb cuts — the sloped edges built into sidewalks for wheelchair users — turned out to benefit parents with strollers, delivery workers with carts, cyclists, and elderly pedestrians.\n\nThis is the core insight of Universal Design: features built to remove barriers for one group tend to improve the experience for everyone.\n\nApplied to learning: closed captions help not just deaf students but students in noisy environments, language learners, and anyone who processes text more easily than audio. Flexible deadlines help not just students with anxiety disorders but student athletes, caregivers, and anyone navigating an unpredictable life.",
       citation: "Concept: Universal Design for Learning. CAST framework. Curb cut effect in education."
     },
-    painting_language: {
-      type: "painting", width: 2.8, height: 1.9,
-      title: "Learning English While Learning Everything Else",
-      image: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=900&q=80",
-      body: "A student newly arrived from another country sits in a science class. The teacher explains photosynthesis using terms like 'chlorophyll,' 'stomata,' and 'cellular respiration.' The student must simultaneously decode the vocabulary of a new language and the vocabulary of a new discipline.\n\nThe cognitive load is not a personal limitation. It is a design failure.\n\nWhen we reduce jargon, provide glossaries, offer bilingual materials, and build in time for language processing, we are not lowering standards. We are removing an unnecessary barrier that was never part of the learning goal in the first place.",
-      citation: "Concept: Cognitive load theory. Language access and ELL students in inclusive classrooms."
-    },
-    sculpture_wall: {
+    wall_barrier: {
       type: "sculpture", shape: "box", color: "#c0392b", scale: [0.15, 0.9, 0.6],
       title: "What the Environment Puts in the Way",
       body: "This red form represents an environmental barrier — arbitrary, structural, and removable.\n\nThe barrier is not malicious. It was built by people who did not consider that others might need to pass through. That is the nature of most barriers in education: not designed to exclude, but excluding nonetheless.\n\nThe question universal design asks is simple: who did we forget to design for? And what would it take to remove this?",
       decorative: true,
       citation: "Concept: Environmental barriers, Universal Design for Learning, structural exclusion."
     },
-    painting_exit: {
-      type: "painting", width: 3.0, height: 2.0,
-      title: "'Who Can Tell Me?' Only Lets One Person Answer",
-      image: "https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?w=900&q=80",
+    co_teaching: {
+      type: "painting",
+      title: "Co-Teaching: Two Experts, One Classroom",
+      image: "images/co-teaching-bvsd.jpeg",
       body: "The hand that shoots up first is not always the hand that knows best. 'Who can tell me?' — the oldest assessment move in teaching — privileges speed, confidence, and a particular kind of social comfort. It listens to one student and silences thirty.\n\nExit tickets change the question: every student responds, every voice is heard, every learner is seen. They take three minutes. They tell the teacher more about what the class actually learned than any single raised hand.\n\nInclusive assessment doesn't ask who can perform knowledge fastest. It asks: how do we create conditions where every student can show what they know?",
       citation: "Concept: Formative assessment, exit tickets. Based on course readings on inclusive evaluation practices."
     },
-    painting_prepost: {
-      type: "painting", width: 2.6, height: 1.8,
-      title: "Meet Students Where They Are, Not Where You Assumed",
-      image: "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=900&q=80",
+    dewey_lab: {
+      type: "painting",
+      title: "Dewey's Laboratory School: Learning by Doing",
+      image: "images/dewey-lab.jpg",
       body: "A pre-assessment given before a unit begins reveals something a standardized test never will: what students already know, what misconceptions they carry, and where instruction needs to begin.\n\nA post-assessment given after the unit measures not absolute performance against an external standard, but growth from where the student began.\n\nThis shift — from comparison to growth — is not a lowering of standards. It is a more accurate measurement of learning. It presumes that every student is capable of growth, regardless of where they start. That presumption is itself a form of inclusive practice.",
       citation: "Concept: Pre- and post-assessment, growth mindset, formative vs. summative evaluation."
     },
-    painting_competence: {
-      type: "painting", width: 2.6, height: 2.0,
-      title: "Assume They Can. Then Build the Conditions to Prove It.",
-      image: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=900&q=80",
+    udl: {
+      type: "painting",
+      title: "Universal Design for Learning: Flexibility by Design",
+      image: "images/udl.jpeg",
       body: "Presuming competence is a principle, a practice, and a political act.\n\nIt means entering every interaction with a student with the assumption that they are capable of learning, understanding, and growing — regardless of diagnosis, label, or prior test score.\n\nIt means designing assessments that create opportunities to demonstrate learning, not just avoid failure. It means asking 'what would I need to provide for this student to succeed?' rather than 'is this student capable of succeeding?'\n\nThe students who most need presuming competence are the ones most likely to have had it withheld. That is what makes it a matter of equity, not just pedagogy.",
       citation: "Concept: Presuming competence. Disability advocacy and inclusive education philosophy."
     }
@@ -669,7 +662,8 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     const art = CONFIG.artifacts[aid];
     if (!art || art.type !== 'painting') return;
     const offset = startOffset + i * spacing;
-    const paintH = art.height || 1.8;
+    const paintH = WH * 0.42;
+    const pw = paintH * (imageAspects[aid] || 4/3);
     // Center painting at golden ratio height ~55% up wall
     const paintY = WH * 0.52;
     let px=cx, pz=cz, ry=0;
@@ -679,7 +673,6 @@ function placePaintingsOnWall(side, ids, cx, cz, HS) {
     if (side==='east')  { px=cx+HS-WT/2-0.01; pz=cz+offset; ry=-Math.PI/2; }
     if (side==='west')  { px=cx-HS+WT/2+0.01; pz=cz+offset; ry=Math.PI/2; }
 
-    const pw = art.width || 2.4;
     // Frame
     const frameG = new THREE.Group();
     // Hover highlight: a glowing gold border that peeks out behind the black frame.
@@ -901,12 +894,20 @@ const hemi = new THREE.HemisphereLight(0xf3f6ff, 0xbcb4a6, 0.38); scene.add(hemi
 const fill = new THREE.DirectionalLight(0xfff5e0, 0.32);
 fill.position.set(18, 12, 4); scene.add(fill);
 
-// Build all rooms
-Object.keys(CONFIG.rooms).forEach(buildRoom);
-
-// Now that every wall, plinth and light exists, render the shadow maps exactly once. After
-// this single pass the frozen shadow maps (autoUpdate=false above) are reused every frame.
-renderer.shadowMap.needsUpdate = true;
+// Preload all painting images to get their natural aspect ratios before building geometry.
+const imageAspects = {};
+(function preloadAndBuild(){
+  const paintings = Object.entries(CONFIG.artifacts).filter(([,a]) => a.type==='painting' && a.image);
+  let pending = paintings.length;
+  function onDone(){ Object.keys(CONFIG.rooms).forEach(buildRoom); renderer.shadowMap.needsUpdate = true; }
+  if(!pending){ onDone(); return; }
+  paintings.forEach(([aid, art]) => {
+    const img = new Image();
+    img.onload  = () => { imageAspects[aid] = img.naturalWidth / img.naturalHeight; if(--pending===0) onDone(); };
+    img.onerror = () => { imageAspects[aid] = 4/3;                                  if(--pending===0) onDone(); };
+    img.src = art.image;
+  });
+})();
 
 // ── PLAYER ──
 camera.position.set(0, 1.72, RS*0.3);
