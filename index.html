@@ -69,6 +69,65 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 /* sculpture inspect: no image */
 #inspect-img.hidden{display:none}
 
+/* ── EXHIBIT NOTE ── a non-modal room-explanation card that slides in from the bottom-right.
+   Sits ABOVE the minimap (z 30) but BELOW the inspect modal (z 40); it's hidden outright while
+   inspecting. pointer-events are scoped to the card/pill only, so the canvas stays clickable
+   everywhere around it (doesn't impede walking or opening paintings). */
+#exhibit{position:fixed;right:24px;bottom:24px;z-index:35;font-family:'Lora',serif;
+  opacity:0;pointer-events:none;transition:opacity .35s ease}
+#exhibit.show{opacity:1;pointer-events:auto}
+/* fully suppressed while a painting/sculpture is being inspected */
+#exhibit.inspect-hidden{opacity:0;pointer-events:none}
+
+/* The slide-in itself is a keyframe animation on whichever child is visible (card or pill).
+   Keyframes always restart from frame 0 when re-applied, so re-entering a room replays it
+   cleanly — unlike a transition, which would just interrupt mid-flight. The `.anim` class is
+   toggled off→reflow→on in JS each time you arrive in a room. */
+@keyframes exhibitIn{
+  0%   { opacity:0; transform:translate(36px,44px) scale(.96) }
+  55%  { opacity:1 }
+  100% { opacity:1; transform:translate(0,0) scale(1) }
+}
+#exhibit.anim.show #exhibit-card,
+#exhibit.anim.show #exhibit-pill{
+  animation:exhibitIn .62s cubic-bezier(.16,.84,.3,1) both;
+}
+
+/* collapsed ↔ expanded: show one of the two children */
+#exhibit-card{display:none}
+#exhibit.expanded #exhibit-card{display:block}
+#exhibit.expanded #exhibit-pill{display:none}
+
+/* — expanded card — */
+#exhibit-card{width:340px;max-width:calc(100vw - 48px);background:rgba(246,243,236,.94);
+  backdrop-filter:blur(10px);border:1px solid rgba(70,58,42,.18);border-radius:14px;
+  padding:22px 24px 22px;box-shadow:0 14px 44px rgba(40,32,20,.20);position:relative}
+#exhibit-eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9c7b34;
+  margin-bottom:12px;padding-right:30px}
+#exhibit-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:#241d14;
+  line-height:1.2;margin-bottom:14px;padding-right:8px}
+#exhibit-body{font-size:13.5px;line-height:1.8;color:rgba(44,36,26,.85);
+  max-height:40vh;overflow-y:auto;padding-right:6px;
+  scrollbar-width:thin;scrollbar-color:rgba(70,58,42,.28) transparent}
+#exhibit-body::-webkit-scrollbar{width:3px}
+#exhibit-body::-webkit-scrollbar-thumb{background:rgba(70,58,42,.28);border-radius:2px}
+#exhibit-min{position:absolute;top:14px;right:14px;background:rgba(70,58,42,.08);
+  border:1px solid rgba(70,58,42,.22);color:rgba(50,42,30,.7);width:26px;height:26px;
+  border-radius:7px;cursor:pointer;font-size:15px;line-height:1;display:flex;align-items:center;
+  justify-content:center;transition:background .2s,color .2s;padding:0;font-family:'Lora',serif}
+#exhibit-min:hover{background:rgba(70,58,42,.16);color:#241d14}
+
+/* — collapsed pill — */
+#exhibit-pill{display:flex;align-items:center;gap:9px;background:rgba(246,243,236,.92);
+  backdrop-filter:blur(8px);border:1px solid rgba(70,58,42,.2);border-radius:22px;
+  padding:10px 15px;cursor:pointer;box-shadow:0 6px 20px rgba(40,32,20,.14);
+  transition:background .2s;max-width:270px}
+#exhibit-pill:hover{background:rgba(246,243,236,1)}
+#exhibit-pill .dot{width:8px;height:8px;border-radius:50%;background:#b89b6a;flex-shrink:0}
+#exhibit-pill-label{font-family:'Lora',serif;font-size:12px;letter-spacing:.04em;color:#3a3022;
+  font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#exhibit-pill .chev{margin-left:1px;color:rgba(70,58,42,.5);font-size:13px;line-height:1;flex-shrink:0}
+
 </style>
 </head>
 <body>
@@ -103,6 +162,20 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
   </div>
 </div>
 
+<div id="exhibit">
+  <div id="exhibit-card">
+    <button id="exhibit-min" aria-label="Minimize exhibit note" title="Minimize">–</button>
+    <div id="exhibit-eyebrow"></div>
+    <div id="exhibit-title"></div>
+    <div id="exhibit-body"></div>
+  </div>
+  <button id="exhibit-pill" aria-label="Expand exhibit note" title="Read the exhibit note">
+    <span class="dot"></span>
+    <span id="exhibit-pill-label"></span>
+    <span class="chev">›</span>
+  </button>
+</div>
+
 <div id="title">
   <h1>A History of<br>Inclusive Education</h1>
   <p>By Daniel Tran</p>
@@ -135,6 +208,14 @@ const CONFIG = {
   rooms: {
     room_1: {
       name: "Welcome Hall",
+      // ── EXHIBIT NOTE (the bottom-right card shown when you enter this room) ──
+      // eyebrow = small gold label · title = Playfair heading · body = your text.
+      // Use \n\n for a paragraph break. ✏️ EDIT the `body` strings below.
+      exhibit: {
+        eyebrow: "Gallery One · Welcome",
+        title: "A History of Inclusive Education",
+        body: "Write your introduction to the museum here.\n\nThis card greets visitors as they enter each room. Tell them what this space is about and what to look for on the walls."
+      },
       wallColor: 0xe7d6b8,
       doors: { east: "room_2" },
       wallArtifacts: {
@@ -144,6 +225,11 @@ const CONFIG = {
     },
     room_2: {
       name: "The Medical Model",
+      exhibit: {
+        eyebrow: "Gallery Two · The Medical Model",
+        title: "Locating the Problem in the Child",
+        body: "Write your exhibit note for the medical model here.\n\nThe artifacts in this room — the IQ test, the audiometer, the stethoscope — each measured a child against a narrow standard and located any 'problem' inside the student."
+      },
       wallColor: 0xc89a92,
       doors: { west: "room_1", south: "room_3" },
       wallArtifacts: {
@@ -154,6 +240,11 @@ const CONFIG = {
     },
     room_3: {
       name: "Educational Reform",
+      exhibit: {
+        eyebrow: "Gallery Three · Educational Reform",
+        title: "The Turn Toward the Social Model",
+        body: "Write your exhibit note for the reform era here.\n\nLaws like IDEA (1975) and Section 504 shifted the question from 'what is wrong with the child?' to 'how do we build an environment that includes every student?'"
+      },
       wallColor: 0x90a6bd,
       doors: { east: "room_4", north: "room_2" },
       wallArtifacts: {
@@ -163,6 +254,11 @@ const CONFIG = {
     },
     room_4: {
       name: "Inclusive Pedagogy",
+      exhibit: {
+        eyebrow: "Gallery Four · Inclusive Pedagogy",
+        title: "Designing for Every Learner",
+        body: "Write your closing exhibit note here.\n\nUniversal Design for Learning, co-teaching, and inclusive assessment put the social model into daily practice — keeping every student together while supporting their differences."
+      },
       wallColor: 0x9fbb93,
       doors: { west: "room_3" },
       wallArtifacts: {
@@ -1168,17 +1264,83 @@ function openInspect(aid) {
   if(art.image){ img.src=art.image; img.classList.remove('hidden'); document.getElementById('inspect-img-caption').textContent=art.title; }
   else { img.classList.add('hidden'); document.getElementById('inspect-img-caption').textContent=''; }
   document.getElementById('inspect').classList.add('open');
+  document.getElementById('exhibit').classList.add('inspect-hidden'); // tuck the note away
   buildLegend();
   mapDirty = true;   // newly-visited artifact turns green on the minimap
 }
 function closeInspect(){
   inspectOpen=false;
   document.getElementById('inspect').classList.remove('open');
+  // Return the note collapsed so it never blocks the view right after reading an artifact.
+  const ex = document.getElementById('exhibit');
+  ex.classList.remove('inspect-hidden');
+  if(typeof setExhibitExpanded==='function') setExhibitExpanded(false);
 }
 document.getElementById('inspect-close').addEventListener('click', closeInspect);
 document.getElementById('inspect').addEventListener('mousedown', e => {
   if(!e.target.closest('#inspect-citation')) window.getSelection().removeAllRanges();
 });
+
+// ── EXHIBIT NOTE ──
+// A non-modal card that slides in from the bottom-right when you walk into a new room.
+// First visit to a room → auto-expands. Re-entering a room you've already read → only the
+// small collapsed pill appears (so it's available, never nagging). Hidden while inspecting.
+const exhibitEl   = document.getElementById('exhibit');
+const exhibitSeen = new Set();          // room ids whose note has been shown expanded
+let currentRoom   = null;
+let exhibitExpanded = false;
+
+// Which room is the camera standing in? Nearest room center wins (same convention used by
+// navigation clamping), so this flips exactly as you cross a doorway threshold.
+function currentRoomFromCamera(){
+  let best=null, bd=Infinity;
+  Object.entries(roomPositions).forEach(([rid,[gx,gz]])=>{
+    const d=Math.hypot(camera.position.x-gx*RS, camera.position.z-gz*RS);
+    if(d<bd){ bd=d; best=rid; }
+  });
+  return best;
+}
+
+function renderExhibit(rid){
+  const room = CONFIG.rooms[rid] || {};
+  const ex = room.exhibit;
+  if(!ex) return false;                 // room with no note → widget hides
+  const title = ex.title || room.name || 'Exhibit Note';
+  document.getElementById('exhibit-eyebrow').textContent = ex.eyebrow || '';
+  document.getElementById('exhibit-title').textContent   = title;
+  document.getElementById('exhibit-body').innerHTML =
+    (ex.body||'').replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  // Pill text: uses `exhibit.pill` if you set one, otherwise falls back to the title.
+  document.getElementById('exhibit-pill-label').textContent = ex.pill || title;
+  return true;
+}
+
+function setExhibitExpanded(v){
+  exhibitExpanded = v;
+  exhibitEl.classList.toggle('expanded', v);
+  if(v && currentRoom) exhibitSeen.add(currentRoom);   // seen once it's been opened
+}
+
+// Replay the keyframe slide-in: drop `.anim`, force a reflow so the browser fully clears the
+// running animation, then re-add it so it restarts from frame 0.
+function playExhibitAnim(){
+  exhibitEl.classList.remove('anim');
+  void exhibitEl.offsetWidth;
+  exhibitEl.classList.add('anim');
+}
+
+function enterRoom(rid){
+  if(rid === currentRoom) return;
+  currentRoom = rid;
+  if(!renderExhibit(rid)){ exhibitEl.classList.remove('show'); return; }
+  // First time here → present the note expanded. Already read → just the quiet pill.
+  setExhibitExpanded(!exhibitSeen.has(rid));
+  exhibitEl.classList.add('show');
+  playExhibitAnim();                  // slide it in fresh on every arrival
+}
+
+document.getElementById('exhibit-min').addEventListener('click', () => { setExhibitExpanded(false); playExhibitAnim(); });
+document.getElementById('exhibit-pill').addEventListener('click', () => { setExhibitExpanded(true);  playExhibitAnim(); });
 
 // ── MINIMAP ──
 // The canvas is sized to the actual room-grid shape (derived from CONFIG), so there's no
@@ -1435,6 +1597,11 @@ function animate(now){
     }
     camera.rotation.order='YXZ';
     camera.rotation.y=yaw; camera.rotation.x=pitch;
+  }
+  // Detect walking into a new room → show its exhibit note (skipped while inspecting).
+  if(!inspectOpen){
+    const rid = currentRoomFromCamera();
+    if(rid !== currentRoom) enterRoom(rid);
   }
   // Repaint the minimap only when the view changed or a room was just visited.
   if(mapDirty || camera.position.x!==lastMapX || camera.position.z!==lastMapZ || yaw!==lastMapYaw){
