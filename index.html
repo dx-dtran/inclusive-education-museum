@@ -102,10 +102,9 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 </div>
 
 <div id="title">
-  <h1>Inclusive Education<br>Museum</h1>
-  <p>Explore the artifacts about inclusive education.</p>
-  <button id="enter">Enter Museum</button>
+  <h1>A History of<br>Inclusive Education</h1>
   <p>By Daniel Tran</p>
+  <button id="enter">Enter Museum</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -152,7 +151,7 @@ const CONFIG = {
       floorArtifacts: ["stethoscope"]
     },
     room_3: {
-      name: "Environmental Barriers",
+      name: "Educational Reform",
       wallColor: 0x90a6bd,
       doors: { east: "room_4", north: "room_2" },
       wallArtifacts: {
@@ -161,7 +160,7 @@ const CONFIG = {
       }
     },
     room_4: {
-      name: "Inclusive Assessment",
+      name: "Inclusive Pedagogy",
       wallColor: 0x9fbb93,
       doors: { west: "room_3" },
       wallArtifacts: {
@@ -175,30 +174,30 @@ const CONFIG = {
   artifacts: {
     judy_heumann: {
       type: "painting",
-      title: "Judith Heumann: Nothing About Us Without Us",
+      title: "Judith Heumann",
       image: "images/judy-heumann.jpg",
-      body: "This museum traces a shift in thinking — from a world that asked 'what is wrong with this student?' to one that asks 'what is wrong with this system?'\n\nWalk through each room in order. Take your time with each artifact. The journey mirrors the intellectual arc of inclusive education itself.",
+      body: "Judith Heumann was initially denied entry to New York City public schools as a child because she used a wheelchair. The principal deemed her a fire hazard, believing she could not evacuate in an emergency. After her mother advocated fiercely on her behalf, she was eventually admitted.\n\nShe later became the first wheelchair user to earn a teaching license in New York City and then an international leader in disability rights advocacy.\n\nWelcome to the Inclusive Education Museum. As you walk through each room, you will see the history of education for students with disabilities, and the progress made toward including every student like Judith in our schools.",
       citation: "Introduction to the museum experience."
     },
     iq_testing: {
       type: "painting",
       title: "The IQ Test",
       image: "images/iq-testing.png",
-      body: "In 1893, the Boston School Committee began excluding children deemed 'too feeble-minded' from public schools. The decision rested entirely on medical diagnosis — a label assigned by a physician, not an educator.\n\nFor nearly a century, this became standard practice. Disability was understood as a deficit located inside the person. The solution was separation: special schools, special classes, special tracks.\n\nThe logic felt compassionate. But it communicated something else entirely: you do not belong here.\n\nThe medical model of disability treats the person as the problem to be solved. It asks: what is wrong with this child? It rarely asks: what is wrong with this system?",
+      body: "In 1905, Alfred Binet created a cognitive test to identify students who needed additional support in school.\n\nBut later, Lewis Terman, a professor at Stanford who was a proponent of eugenics, used Binet’s test to create an IQ score. A child’s intelligence was now measured by a single number. This number was used to sort, compare, and segregate students.\n\nThis was the beginning of the medical model of disability: locating a problem inside a student and applying individualized remedies. But as we walk through the museum, we will learn that the problem does not reside in the student, but rather the environment around each student.",
       citation: "Concept: Medical Model of Disability. History of special education in the United States."
     },
     audiometer: {
       type: "painting",
-      title: "What the Audiometer Cannot Hear",
+      title: "A Hearing Test",
       image: "images/audiometer.jpg",
-      body: "A boy was tested as deaf by every available medical measure. The diagnosis shaped his entire schooling — separate classroom, limited curriculum, lowered expectations.\n\nYears later, it became clear he perceived the world in rich sensory detail, shaped by lived experience no clinical test had thought to measure.\n\nThe instrument was not wrong. It was measuring the wrong thing. Diagnosis without attention to lived experience produces a map that does not match the territory.",
+      body: "The audiometer is another example of the medical model in action. A finite set of tones is played and a diagnosis is produced. If a student receives a low score on this hearing test, something is deemed “wrong” with the student and must be remedied, often through separation from the general classroom.\n\nBut the audiometer only measures a narrow set of skills. It does not account for the rich lived experiences of a student and the ways they may have learned to navigate the world. A single medical test should not be the basis for a decision as consequential as segregation.",
       citation: "Concept: Limits of clinical diagnosis in educational contexts. Social construction of disability."
     },
     bilingual: {
       type: "painting",
-      title: "The Bilingual Child in a Monolingual System",
+      title: "Language Load",
       image: "images/bilingual.jpeg",
-      body: "The language we use to describe disability is not neutral. 'Handicapped.' 'Retarded.' 'Learning disabled.' Each term carries a theory of the person — and a theory of what should be done with them.\n\nPerson-first language ('student with a disability') asserts that the person precedes the condition. Identity-first language ('disabled student') asserts that disability is part of identity, not something separate from it.\n\nThe choice of language is not merely polite convention. It shapes policy, practice, and the assumptions educators bring into the room.",
+      body: "“El lenguaje es un derecho humano.” Language is a human right.\n\nIn 1998, California passed Proposition 227, which eliminated bilingual education and required instruction to be taught in English. This burdened students with the cognitive load of learning a new language on top of the material itself.\n\nThe medical model focuses on what is wrong with the student. Why don’t they know English yet? But the better focus is: how do we create a system that supports students who are still learning English?",
       citation: "Concept: Language, labeling, and disability identity. Course readings on terminology in special education."
     },
     stethoscope: {
@@ -210,44 +209,37 @@ const CONFIG = {
     },
     idea_1975: {
       type: "painting",
-      title: "President Ford Signs the Education for All Handicapped Children Act, 1975",
+      title: "The IDEA Act",
       image: "images/president-ford-signing-IDEA.jpg",
-      body: "In 1975, the Education for All Handicapped Children Act passed in the United States — a legal recognition that the barrier was not the child, but the door that had been closed to them.\n\nThe social model of disability reframes the question entirely. A student who struggles to read a jargon-heavy textbook while simultaneously acquiring English is not disabled by their mind. They are disabled by the material.\n\nRemove the barrier, and the disability — in many cases — dissolves. This is not a metaphor. It is an architectural principle applied to learning.\n\nUniversal Design for Learning begins here: not 'how do we fix this student?' but 'how do we build a room that works for every student from the start?'",
+      body: "In 1975, President Gerald Ford signed the Individuals with Disabilities Education Act into law. Every child with a disability was now guaranteed a free public education. Schools could no longer turn students like Judith Heumann away.\n\nThe act introduced Individualized Education Programs, documents that detail the specific supports a student needs for a strong education.\n\nThis was a turning point from the medical model to the social model. Instead of focusing on what is wrong with the child, we began focusing on how to build an environment that works for every student.",
       citation: "Concept: Social Model of Disability. IDEA Act 1975. Universal Design for Learning framework."
     },
     section_504: {
       type: "painting",
-      title: "The Section 504 Sit-In: 28 Days That Changed Education",
+      title: "Section 504 Victory",
       image: "images/504-victory.jpg",
-      body: "Curb cuts — the sloped edges built into sidewalks for wheelchair users — turned out to benefit parents with strollers, delivery workers with carts, cyclists, and elderly pedestrians.\n\nThis is the core insight of Universal Design: features built to remove barriers for one group tend to improve the experience for everyone.\n\nApplied to learning: closed captions help not just deaf students but students in noisy environments, language learners, and anyone who processes text more easily than audio. Flexible deadlines help not just students with anxiety disorders but student athletes, caregivers, and anyone navigating an unpredictable life.",
+      body: "Section 504 was a win for students with disabilities. No one with a disability could be denied access to any federally funded program, including public schools.\n\nThis was an example of the social model of disability: rather than asking what is wrong with the individual student, it asked how the environment be changed to include everyone.\n\nIt also required schools to provide reasonable accommodations for students with a broad range of disabilities, such as ADHD, asthma, and diabetes. ",
       citation: "Concept: Universal Design for Learning. CAST framework. Curb cut effect in education."
-    },
-    wall_barrier: {
-      type: "sculpture", shape: "box", color: "#c0392b", scale: [0.15, 0.9, 0.6],
-      title: "What the Environment Puts in the Way",
-      body: "This red form represents an environmental barrier — arbitrary, structural, and removable.\n\nThe barrier is not malicious. It was built by people who did not consider that others might need to pass through. That is the nature of most barriers in education: not designed to exclude, but excluding nonetheless.\n\nThe question universal design asks is simple: who did we forget to design for? And what would it take to remove this?",
-      decorative: true,
-      citation: "Concept: Environmental barriers, Universal Design for Learning, structural exclusion."
     },
     co_teaching: {
       type: "painting",
-      title: "Co-Teaching: Two Experts, One Classroom",
+      title: "Co-Teaching",
       image: "images/co-teaching-bvsd.jpeg",
-      body: "The hand that shoots up first is not always the hand that knows best. 'Who can tell me?' — the oldest assessment move in teaching — privileges speed, confidence, and a particular kind of social comfort. It listens to one student and silences thirty.\n\nExit tickets change the question: every student responds, every voice is heard, every learner is seen. They take three minutes. They tell the teacher more about what the class actually learned than any single raised hand.\n\nInclusive assessment doesn't ask who can perform knowledge fastest. It asks: how do we create conditions where every student can show what they know?",
+      body: "Co-teaching places two teachers in the same classroom to support diverse student needs while keeping all students together. Strategies range from parallel teaching, where the class is divided into two smaller groups for more targeted instruction, to team teaching, where both teachers lead a lesson together to show students examples of effective collaboration skills.\n\nHaving two teachers allows for attention and support for every student, without separating anyone.",
       citation: "Concept: Formative assessment, exit tickets. Based on course readings on inclusive evaluation practices."
-    },
-    dewey_lab: {
-      type: "painting",
-      title: "Dewey's Laboratory School: Learning by Doing",
-      image: "images/dewey-lab.jpg",
-      body: "A pre-assessment given before a unit begins reveals something a standardized test never will: what students already know, what misconceptions they carry, and where instruction needs to begin.\n\nA post-assessment given after the unit measures not absolute performance against an external standard, but growth from where the student began.\n\nThis shift — from comparison to growth — is not a lowering of standards. It is a more accurate measurement of learning. It presumes that every student is capable of growth, regardless of where they start. That presumption is itself a form of inclusive practice.",
-      citation: "Concept: Pre- and post-assessment, growth mindset, formative vs. summative evaluation."
     },
     udl: {
       type: "painting",
-      title: "Universal Design for Learning: Flexibility by Design",
+      title: "Universal Design for Learning",
+      image: "images/dewey-lab.jpg",
+      body: "Universal Design for Learning is an approach to teaching that starts with the premise that students are diverse and so the environment should accommodate for diversity.\n\nStudents are given multiple ways to engage with the material and multiple ways to express their knowledge. Research shows UDL produces significantly stronger outcomes for students with ADHD than traditional behavioral interventions.\n\nShown here, children are learning outside through building and hands-on activities, an example of UDL in practice before it was formalized.",
+      citation: "Concept: Pre- and post-assessment, growth mindset, formative vs. summative evaluation."
+    },
+    dewey_lab: {
+      type: "painting",
+      title: "Assessing Learning",
       image: "images/udl.jpeg",
-      body: "Presuming competence is a principle, a practice, and a political act.\n\nIt means entering every interaction with a student with the assumption that they are capable of learning, understanding, and growing — regardless of diagnosis, label, or prior test score.\n\nIt means designing assessments that create opportunities to demonstrate learning, not just avoid failure. It means asking 'what would I need to provide for this student to succeed?' rather than 'is this student capable of succeeding?'\n\nThe students who most need presuming competence are the ones most likely to have had it withheld. That is what makes it a matter of equity, not just pedagogy.",
+      body: "Assessment should be designed to measure learning.\n\nTraditional assessments often rank students against each other or identify what is missing. But inclusive assessment is instead about offering multiple ways to demonstrate what has been learned. This can look like pre-assessments to measure what students currently understand, followed with post-assessments to measure growth. It can also look like essays, performances, hands-on projects.",
       citation: "Concept: Presuming competence. Disability advocacy and inclusive education philosophy."
     }
   }
@@ -861,7 +853,7 @@ function lerpAngle(a,b,t){
 // ◀── ADJUST PANEL-OPEN DELAY HERE ──▶
 // After auto-navigating to a painting, how long to pause (ms) before the inspect panel
 // slides in — lets you take in the framed painting for a beat first. Larger = longer wait.
-const INSPECT_OPEN_DELAY = 300;
+const INSPECT_OPEN_DELAY = 500;
 
 function startTravel(vp, onArrive){
   if(inspectOpen) return;
