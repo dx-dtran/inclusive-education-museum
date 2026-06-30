@@ -116,7 +116,7 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 const CONFIG = {
   museum: {
     name: "Inclusive Education",
-    startRoom: "entry",
+    startRoom: "room_1",
     roomSize: 8.5,       // all rooms same size (square, in meters)
     wallHeight: 4.2,
     archWidth: 3.8,    // doorway opening width
@@ -132,42 +132,42 @@ const CONFIG = {
   //          If omitted, windows auto-appear on any solid wall with no door and no paintings.
   //          (A wall can hold paintings OR a window cleanly — avoid listing both on one wall.)
   rooms: {
-    entry: {
+    room_1: {
       name: "Welcome Hall",
       wallColor: 0xe7d6b8,
-      doors: { north: "room_a" },
+      doors: { east: "room_2" },
       wallArtifacts: {
-        east:  ["judy_heumann"],
+        north:  ["judy_heumann"],
       },
       floorArtifacts: []
     },
-    room_a: {
+    room_2: {
       name: "The Medical Model",
       wallColor: 0xc89a92,
-      doors: { south: "entry", east: "room_b" },
+      doors: { west: "room_1", south: "room_3" },
       wallArtifacts: {
         north: ["iq_testing", "audiometer"],
-        west:  ["bilingual"]
+        east:  ["bilingual"]
       },
       floorArtifacts: ["stethoscope"]
     },
-    room_b: {
+    room_3: {
       name: "Environmental Barriers",
       wallColor: 0x90a6bd,
-      doors: { west: "room_a", north: "room_c" },
+      doors: { east: "room_4", north: "room_2" },
       wallArtifacts: {
-        east:  ["idea_1975"],
-        south: ["section_504"]
+        south:  ["idea_1975"],
+        west: ["section_504"]
       },
       floorArtifacts: ["wall_barrier"]
     },
-    room_c: {
+    room_4: {
       name: "Inclusive Assessment",
       wallColor: 0x9fbb93,
-      doors: { south: "room_b" },
+      doors: { west: "room_3" },
       wallArtifacts: {
-        north: ["co_teaching", "dewey_lab"],
-        east:  ["udl"]
+        south: ["udl", "dewey_lab"],
+        east:  ["co_teaching"]
       },
       floorArtifacts: []
     }
