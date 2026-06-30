@@ -90,7 +90,7 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 }
 #exhibit.anim.show #exhibit-card,
 #exhibit.anim.show #exhibit-pill{
-  animation:exhibitIn .62s cubic-bezier(.16,.84,.3,1) both;
+  animation:exhibitIn 1.5s cubic-bezier(.16,.84,.3,1) both;
 }
 
 /* collapsed ↔ expanded: show one of the two children */
@@ -1290,6 +1290,12 @@ const exhibitSeen = new Set();          // room ids whose note has been shown ex
 let currentRoom   = null;
 let exhibitExpanded = false;
 
+// ◀── ADJUST AUTO-HIDE DELAY HERE ──▶
+// How long (ms) an expanded note stays open before it collapses itself down to the pill.
+// Set to 0 to disable auto-hide (the note then stays open until you minimize it).
+const EXHIBIT_AUTOHIDE_MS = 7000;
+let exhibitTimer = null;
+
 // Which room is the camera standing in? Nearest room center wins (same convention used by
 // navigation clamping), so this flips exactly as you cross a doorway threshold.
 function currentRoomFromCamera(){
@@ -1319,6 +1325,11 @@ function setExhibitExpanded(v){
   exhibitExpanded = v;
   exhibitEl.classList.toggle('expanded', v);
   if(v && currentRoom) exhibitSeen.add(currentRoom);   // seen once it's been opened
+  // Auto-collapse an open note to the pill after a delay; clear any pending timer otherwise.
+  clearTimeout(exhibitTimer);
+  if(v && EXHIBIT_AUTOHIDE_MS > 0){
+    exhibitTimer = setTimeout(() => { setExhibitExpanded(false); playExhibitAnim(); }, EXHIBIT_AUTOHIDE_MS);
+  }
 }
 
 // Replay the keyframe slide-in: drop `.anim`, force a reflow so the browser fully clears the
