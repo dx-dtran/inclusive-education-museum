@@ -79,29 +79,23 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
 /* fully suppressed while a painting/sculpture is being inspected */
 #exhibit.inspect-hidden{opacity:0;pointer-events:none}
 
-/* The slide-in itself is a keyframe animation on whichever child is visible (card or pill).
-   Keyframes always restart from frame 0 when re-applied, so re-entering a room replays it
-   cleanly — unlike a transition, which would just interrupt mid-flight. The `.anim` class is
-   toggled off→reflow→on in JS each time you arrive in a room. */
-@keyframes exhibitIn{
-  0%   { opacity:0; transform:translate(36px,44px) scale(.96) }
-  55%  { opacity:1 }
-  100% { opacity:1; transform:translate(0,0) scale(1) }
-}
-#exhibit.anim.show #exhibit-card,
-#exhibit.anim.show #exhibit-pill{
-  animation:exhibitIn 1.5s cubic-bezier(.16,.84,.3,1) both;
-}
-
-/* collapsed ↔ expanded: show one of the two children */
-#exhibit-card{display:none}
-#exhibit.expanded #exhibit-card{display:block}
-#exhibit.expanded #exhibit-pill{display:none}
+/* Expand ↔ collapse cross-fade. The card and pill are BOTH anchored to the container's
+   bottom-right corner and overlap there; we fade/scale between them with transitions, so the
+   open and the close animate symmetrically (the close is the reverse of the open). Whichever
+   isn't active is faded out + pointer-events:none so clicks fall through to the other. */
+#exhibit-card,#exhibit-pill{position:absolute;right:0;bottom:0;transform-origin:bottom right}
+/* card: grows/fades in when expanded, shrinks/fades out (reverse) when collapsed */
+#exhibit-card{opacity:0;transform:translateY(12px) scale(.96);pointer-events:none;
+  transition:opacity .32s ease,transform .42s cubic-bezier(.16,.84,.3,1)}
+#exhibit.expanded #exhibit-card{opacity:1;transform:none;pointer-events:auto}
+/* pill: just fades (no movement) when it's the collapsed state */
+#exhibit-pill{opacity:0;pointer-events:none;transition:opacity .3s ease}
+#exhibit:not(.expanded) #exhibit-pill{opacity:1;pointer-events:auto}
 
 /* — expanded card — */
 #exhibit-card{width:340px;max-width:calc(100vw - 48px);background:rgba(246,243,236,.94);
   backdrop-filter:blur(10px);border:1px solid rgba(70,58,42,.18);border-radius:14px;
-  padding:22px 24px 22px;box-shadow:0 14px 44px rgba(40,32,20,.20);position:relative}
+  padding:22px 24px 22px;box-shadow:0 14px 44px rgba(40,32,20,.20)}
 #exhibit-eyebrow{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9c7b34;
   margin-bottom:12px;padding-right:30px}
 #exhibit-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:#241d14;
@@ -123,7 +117,6 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
   padding:10px 15px;cursor:pointer;box-shadow:0 6px 20px rgba(40,32,20,.14);
   transition:background .2s;max-width:270px}
 #exhibit-pill:hover{background:rgba(246,243,236,1)}
-#exhibit-pill .dot{width:8px;height:8px;border-radius:50%;background:#b89b6a;flex-shrink:0}
 #exhibit-pill-label{font-family:'Lora',serif;font-size:12px;letter-spacing:.04em;color:#3a3022;
   font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #exhibit-pill .chev{margin-left:1px;color:rgba(70,58,42,.5);font-size:13px;line-height:1;flex-shrink:0}
@@ -170,7 +163,6 @@ body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-
     <div id="exhibit-body"></div>
   </div>
   <button id="exhibit-pill" aria-label="Expand exhibit note" title="Read the exhibit note">
-    <span class="dot"></span>
     <span id="exhibit-pill-label"></span>
     <span class="chev">›</span>
   </button>
@@ -238,7 +230,7 @@ const CONFIG = {
       exhibit: {
         eyebrow: "Curator's Notes",
         title: "The Social Model",
-        body: "Then, I learned the government itself admitted the medical model was the wrong framing. The educational reforms shown in this room helped me understand the social model of disability: how systems and environments—not the individual—can be changed to include everyone. Disability is a lack of access in an environment, rather than an innate problem within a person."
+        body: "I learned the government itself admitted the medical model was the wrong framing. The educational reforms shown in this room helped me understand the social model of disability: how systems and environments—not the individual—can be changed to include everyone. Disability is a lack of access in an environment, rather than an innate problem within a person."
       },
       wallColor: 0x90a6bd,
       doors: { east: "room_4", north: "room_2" },
@@ -252,7 +244,7 @@ const CONFIG = {
       exhibit: {
         eyebrow: "Curator's Notes",
         title: "Inclusive Pedagogy",
-        body: "Once society recognized that all students belong, I learned about how we can teach them all together. This room explores the modern pedagogical strategies teachers use to design inclusive classrooms."
+        body: "Once society recognized that all students belong, I learned about how we can teach them all together. This room explores the pedagogical strategies teachers use today to design inclusive classrooms."
       },
       wallColor: 0x9fbb93,
       doors: { west: "room_3" },
@@ -290,7 +282,7 @@ const CONFIG = {
       type: "painting",
       title: "Language Load",
       image: "images/bilingual.jpeg",
-      body: "“El lenguaje es un derecho humano.” Language is a human right.\n\nIn 1998, California passed Proposition 227, which eliminated bilingual education and required instruction to be taught in English. This burdened students with the cognitive load of learning a new language on top of the material itself.\n\nThe medical model focuses on what is wrong with the student. Why don’t they know English yet? But the better focus is: how do we create a system that supports students who are still learning English?",
+      body: "“El lenguaje es un derecho humano.” Language is a human right.\n\nIn 1998, California passed Proposition 227, which eliminated bilingual education and required instruction to be taught in English. This burdened students with the cognitive load of learning a new language on top of the material itself.\n\nThe medical model might ask why the individual student doesn't know English yet. But a better focus is: how do we create a system that supports all students who are still learning English?",
       citation: "Meyer, L. M. (2000). Barriers to meaningful instruction for English learners. Theory Into Practice\n\nRethinking Schools. English only to the core. https://rethinkingschools.org/articles/english-only-to-the-core/"
     },
     stethoscope: {
@@ -311,7 +303,7 @@ const CONFIG = {
       type: "painting",
       title: "Section 504 Victory",
       image: "images/504-victory.jpg",
-      body: "Section 504 was a win for students with disabilities. No one with a disability could be denied access to any federally funded program, including public schools.\n\nThis was an example of the social model of disability: rather than asking what is wrong with the individual student, it asked how the environment be changed to include everyone.\n\nIt also required schools to provide reasonable accommodations for students with a broad range of disabilities, such as ADHD, asthma, and diabetes. ",
+      body: "Section 504 was a win for students with disabilities. No one with a disability could be denied access to any federally funded program, such as public schools.\n\nThis was an example of the social model of disability: how the environment can be changed to include everyone.\n\nIt also required schools to provide reasonable accommodations for students with a broad range of disabilities, such as ADHD, asthma, and diabetes. ",
       citation: "Valle, J. W., & Connor, D. J. (2019). Rethinking disability: A disability studies approach to inclusive practices\n\nNursing Clio. (2017, April 5). Save changes: Telling stories of disability protest. https://nursingclio.org/2017/04/05/save-changes-telling-stories-of-disability-protest/"
     },
     co_teaching: {
@@ -1320,33 +1312,27 @@ function setExhibitExpanded(v){
   exhibitExpanded = v;
   exhibitEl.classList.toggle('expanded', v);
   if(v && currentRoom) exhibitSeen.add(currentRoom);   // seen once it's been opened
-  // Auto-collapse an open note to the pill after a delay; clear any pending timer otherwise.
+  // Any expand/collapse cancels a pending auto-hide. Auto-hide is (re)scheduled ONLY by the
+  // automatic first-entry open in enterRoom — never by a manual pill open.
   clearTimeout(exhibitTimer);
-  if(v && EXHIBIT_AUTOHIDE_MS > 0){
-    exhibitTimer = setTimeout(() => { setExhibitExpanded(false); playExhibitAnim(); }, EXHIBIT_AUTOHIDE_MS);
-  }
-}
-
-// Replay the keyframe slide-in: drop `.anim`, force a reflow so the browser fully clears the
-// running animation, then re-add it so it restarts from frame 0.
-function playExhibitAnim(){
-  exhibitEl.classList.remove('anim');
-  void exhibitEl.offsetWidth;
-  exhibitEl.classList.add('anim');
 }
 
 function enterRoom(rid){
   if(rid === currentRoom) return;
   currentRoom = rid;
   if(!renderExhibit(rid)){ exhibitEl.classList.remove('show'); return; }
-  // First time here → present the note expanded. Already read → just the quiet pill.
-  setExhibitExpanded(!exhibitSeen.has(rid));
+  // First time here → auto-open the note. Already-seen room → just the quiet collapsed pill.
+  const firstVisit = !exhibitSeen.has(rid);
   exhibitEl.classList.add('show');
-  playExhibitAnim();                  // slide it in fresh on every arrival
+  setExhibitExpanded(firstVisit);     // expand/collapse cross-fade handles the animation
+  // Auto-hide applies ONLY to this automatic first-entry open — not to manual pill opens.
+  if(firstVisit && EXHIBIT_AUTOHIDE_MS > 0){
+    exhibitTimer = setTimeout(() => setExhibitExpanded(false), EXHIBIT_AUTOHIDE_MS);
+  }
 }
 
-document.getElementById('exhibit-min').addEventListener('click', () => { setExhibitExpanded(false); playExhibitAnim(); });
-document.getElementById('exhibit-pill').addEventListener('click', () => { setExhibitExpanded(true);  playExhibitAnim(); });
+document.getElementById('exhibit-min').addEventListener('click', () => setExhibitExpanded(false));
+document.getElementById('exhibit-pill').addEventListener('click', () => setExhibitExpanded(true));
 
 // ── MINIMAP ──
 // The canvas is sized to the actual room-grid shape (derived from CONFIG), so there's no
