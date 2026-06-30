@@ -11,7 +11,9 @@
 *{margin:0;padding:0;box-sizing:border-box}
 body{background:#000;overflow:hidden;font-family:'Lora',serif;user-select:none;-webkit-user-select:none;-moz-user-select:none}
 /* cursor is driven entirely from JS (pointer over floor/art, grab over walls) */
-#c{display:block;width:100vw;height:100vh;cursor:grab}
+/* touch-action:none stops iOS/Safari (and any touchscreen) from claiming the drag gesture
+   for page scroll, pinch-zoom or double-tap-zoom, so our pointer-drag pan gets every move. */
+#c{display:block;width:100vw;height:100vh;cursor:grab;touch-action:none}
 
 /* hover tooltip ("Click to read") that follows the cursor over artwork */
 #hovertip{position:fixed;z-index:25;background:rgba(30,25,19,.86);color:#f4ede1;padding:7px 15px;border-radius:16px;font-size:13px;letter-spacing:.06em;border:1px solid rgba(216,184,120,.35);pointer-events:none;opacity:0;transition:opacity .15s;font-family:'Lora',serif;backdrop-filter:blur(4px);transform:translate(-50%,120%);white-space:nowrap}
@@ -983,7 +985,9 @@ const canvasEl = document.getElementById('c');
 // No Pointer Lock at all: the cursor is NEVER captured, so there's no browser banner and
 // no ESC dance. Drag with the mouse to look around; a click that doesn't drag inspects a
 // nearby artifact. You can move the cursor off the window or to another app anytime.
-let isLooking=false, downX=0, downY=0, lastX=0, lastY=0;
+// activePointer locks the look-drag to the ONE finger/cursor that started it, so a second
+// finger landing on the canvas (e.g. an accidental pinch) can't yank the view around.
+let isLooking=false, downX=0, downY=0, lastX=0, lastY=0, activePointer=null;
 
 // ◀── ADJUST PAN SPEED HERE ──▶
 // How fast the view swings while dragging to pan. Higher = more sensitive / faster pan.
@@ -1014,13 +1018,16 @@ function rayFrom(e){
   return raycaster;
 }
 
-canvasEl.addEventListener('mousedown', e => {
+canvasEl.addEventListener('pointerdown', e => {
   if(inspectOpen || e.button!==0) return;
+  if(activePointer!==null) return;          // already dragging with another pointer — ignore
+  activePointer = e.pointerId;
   isLooking=true; downX=lastX=e.clientX; downY=lastY=e.clientY;
 });
-window.addEventListener('mousemove', e => {
+window.addEventListener('pointermove', e => {
   if(inspectOpen) return;
   if(isLooking){
+    if(e.pointerId!==activePointer) return; // ignore stray/second-finger moves mid-drag
     // A drag anywhere pans the view. "Grab the world" model (like Street View): the scene
     // follows the cursor, so dragging right pans right and dragging down tilts up — which is
     // why the cursor reads as a closed/grabbing hand while dragging.
@@ -1093,13 +1100,17 @@ window.addEventListener('mousemove', e => {
     hideTip();
   }
 });
-window.addEventListener('mouseup', e => {
+window.addEventListener('pointerup', e => {
+  if(e.pointerId!==activePointer) return;
+  activePointer=null;
   if(!isLooking) return;
   isLooking=false;
   if(inspectOpen) return;
-  // If the pointer barely moved, treat it as a click.
+  // If the pointer barely moved, treat it as a click/tap. Touch gets a larger slop than a
+  // mouse because a fingertip jitters more than a cursor between press and release.
+  const tapSlop = e.pointerType==='touch' ? 12 : 6;
   const moved = Math.abs(e.clientX-downX) + Math.abs(e.clientY-downY);
-  if(moved < 6){
+  if(moved < tapSlop){
     const ray = rayFrom(e);
 
     // 1. Painting canvas → inspect (only a click on the artwork opens the dialog)
@@ -1134,6 +1145,13 @@ window.addEventListener('mouseup', e => {
       return;
     }
   }
+});
+
+// If the OS or browser cancels the gesture (system edge-swipe, palm rejection, the page being
+// backgrounded), release the drag cleanly so the view isn't left stuck panning.
+window.addEventListener('pointercancel', e => {
+  if(e.pointerId!==activePointer) return;
+  activePointer=null; isLooking=false;
 });
 
 // ── INSPECT ──
