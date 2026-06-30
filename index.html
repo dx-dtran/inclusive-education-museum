@@ -211,11 +211,6 @@ const CONFIG = {
       // ── EXHIBIT NOTE (the bottom-right card shown when you enter this room) ──
       // eyebrow = small gold label · title = Playfair heading · body = your text.
       // Use \n\n for a paragraph break. ✏️ EDIT the `body` strings below.
-      exhibit: {
-        eyebrow: "Gallery One · Welcome",
-        title: "A History of Inclusive Education",
-        body: "Write your introduction to the museum here.\n\nThis card greets visitors as they enter each room. Tell them what this space is about and what to look for on the walls."
-      },
       wallColor: 0xe7d6b8,
       doors: { east: "room_2" },
       wallArtifacts: {
@@ -226,9 +221,9 @@ const CONFIG = {
     room_2: {
       name: "The Medical Model",
       exhibit: {
-        eyebrow: "Gallery Two · The Medical Model",
-        title: "Locating the Problem in the Child",
-        body: "Write your exhibit note for the medical model here.\n\nThe artifacts in this room — the IQ test, the audiometer, the stethoscope — each measured a child against a narrow standard and located any 'problem' inside the student."
+        eyebrow: "Curator's Notes",
+        title: "The Medical Model",
+        body: "I initially believed that disability was something to diagnosed and treated, just like medical conditions that could be measured through standardized assessments. I accepted normal distributions about people as statistical facts of nature rather than constructions. These artifacts show historical examples of this philosophy, and the problems it created."
       },
       wallColor: 0xc89a92,
       doors: { west: "room_1", south: "room_3" },
@@ -241,9 +236,9 @@ const CONFIG = {
     room_3: {
       name: "Educational Reform",
       exhibit: {
-        eyebrow: "Gallery Three · Educational Reform",
-        title: "The Turn Toward the Social Model",
-        body: "Write your exhibit note for the reform era here.\n\nLaws like IDEA (1975) and Section 504 shifted the question from 'what is wrong with the child?' to 'how do we build an environment that includes every student?'"
+        eyebrow: "Curator's Notes",
+        title: "The Social Model",
+        body: "Then, I learned the government itself admitted the medical model was the wrong framing. The educational reforms shown in this room helped me understand the social model of disability: how systems and environments—not the individual—can be changed to include everyone. Disability is a lack of access in an environment, rather than an innate problem within a person."
       },
       wallColor: 0x90a6bd,
       doors: { east: "room_4", north: "room_2" },
@@ -255,9 +250,9 @@ const CONFIG = {
     room_4: {
       name: "Inclusive Pedagogy",
       exhibit: {
-        eyebrow: "Gallery Four · Inclusive Pedagogy",
-        title: "Designing for Every Learner",
-        body: "Write your closing exhibit note here.\n\nUniversal Design for Learning, co-teaching, and inclusive assessment put the social model into daily practice — keeping every student together while supporting their differences."
+        eyebrow: "Curator's Notes",
+        title: "Inclusive Pedagogy",
+        body: "Once society recognized that all students belong, I learned about how we can teach them all together. This room explores the modern pedagogical strategies teachers use to design inclusive classrooms."
       },
       wallColor: 0x9fbb93,
       doors: { west: "room_3" },
@@ -281,7 +276,7 @@ const CONFIG = {
       type: "painting",
       title: "The IQ Test",
       image: "images/iq-testing.png",
-      body: "In 1905, Alfred Binet created a cognitive test to identify students who needed additional support in school.\n\nBut later, Lewis Terman, a professor at Stanford who was a proponent of eugenics, used Binet’s test to create an IQ score. A child’s intelligence was now measured by a single number. This number was used to sort, compare, and segregate students.\n\nThis was the beginning of the medical model of disability: locating a problem inside a student and applying individualized remedies. But as we walk through the museum, we will learn that the problem does not reside in the student, but rather the environment around each student.",
+      body: "In 1905, Alfred Binet created a cognitive test to identify students who needed additional support in school.\n\nBut later, Lewis Terman, a professor at Stanford who was a proponent of eugenics, used Binet’s test to create an IQ score. A child’s intelligence was now measured by a single number. This number was used to sort, compare, and segregate students.",
       citation: "Valle, J. W., & Connor, D. J. (2019). Rethinking disability: A disability studies approach to inclusive practices\n\nBowen, A. (2018, August 23). Revealing data: The Psychological Clinic explores IQ in 1911. National Library of Medicine, Circulating Now. https://circulatingnow.nlm.nih.gov/2018/08/23/revealing-data-the-psychological-clinic-explores-iq-in-1911/"
     },
     audiometer: {
@@ -1293,7 +1288,7 @@ let exhibitExpanded = false;
 // ◀── ADJUST AUTO-HIDE DELAY HERE ──▶
 // How long (ms) an expanded note stays open before it collapses itself down to the pill.
 // Set to 0 to disable auto-hide (the note then stays open until you minimize it).
-const EXHIBIT_AUTOHIDE_MS = 7000;
+const EXHIBIT_AUTOHIDE_MS = 10000;
 let exhibitTimer = null;
 
 // Which room is the camera standing in? Nearest room center wins (same convention used by
